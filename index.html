@@ -1,0 +1,2821 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Thi Trắc Nghiệm Online</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #1e40af;
+            --success-color: #22c55e;
+            --error-color: #ef4444;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-color: #1e293b;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            padding-bottom: 80px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--secondary-color), var(--primary-color));
+            color: white;
+            padding: 1.5rem 1rem;
+            text-align: center; /* Căn giữa chữ */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            position: relative; /* Để làm mốc cho logo */
+        }
+
+        .logo {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;      /* Tạo hình tròn */
+            object-fit: cover;       /* Ảnh đầy hình tròn */
+            object-position: center; /* Lấy phần giữa ảnh */
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            z-index: 10;
+        }
+
+
+        .header h1 {
+            margin: 0;
+            font-size: 1.8rem;
+            text-transform: uppercase;
+            line-height: 1.3;
+            padding: 0 50px; /* Tránh chữ đè lên logo trên màn hình nhỏ */
+        }
+        
+        .header p {
+            margin: 5px 0 0 0;
+            font-size: 0.9rem;
+            opacity: 0.9;
+            font-weight: 300;
+        }
+
+        /* Menu chọn đề thi */
+        .exam-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            background-color: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+
+        .tab-btn:hover {
+            background-color: rgba(255, 255, 255, 0.4);
+        }
+
+        .tab-btn.active {
+            background-color: white;
+            color: var(--primary-color);
+            font-weight: bold;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 0 15px;
+        }
+
+        .quiz-info {
+            background: #dbeafe;
+            color: #1e40af;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .quiz-card {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border-left: 5px solid transparent;
+        }
+
+        .question-number {
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 8px;
+            display: block;
+            font-size: 0.9rem;
+        }
+
+        .question-text {
+            font-size: 1.1rem;
+            font-weight: 500;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+
+        .option {
+            background-color: #f1f5f9;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+        }
+
+        .option:hover:not(.disabled) {
+            background-color: #e0f2fe;
+            border-color: var(--primary-color);
+        }
+
+        .option-label {
+            font-weight: bold;
+            margin-right: 10px;
+            min-width: 25px;
+        }
+
+        /* States */
+        .option.correct {
+            background-color: #dcfce7;
+            border-color: var(--success-color);
+            color: #14532d;
+        }
+        .option.correct .option-label::after { content: " ✓"; }
+
+        .option.wrong {
+            background-color: #fee2e2;
+            border-color: var(--error-color);
+            color: #7f1d1d;
+        }
+        .option.wrong .option-label::after { content: " ✕"; }
+
+        .option.disabled {
+            cursor: default;
+            opacity: 0.7;
+        }
+
+        /* Footer Status */
+        .status-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: white;
+            padding: 15px;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .score-box { font-weight: bold; font-size: 1.1rem; }
+        .score-box span { color: var(--primary-color); }
+
+        .progress-container {
+            flex-grow: 1;
+            margin: 0 20px;
+            background-color: #e2e8f0;
+            height: 10px;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: var(--success-color);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .btn-reset {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        @media (max-width: 600px) {
+            .header h1 { font-size: 1.2rem; padding: 0; margin-top: 50px; } /* Đẩy chữ xuống dưới logo trên đt */
+            .logo { left: 50%; transform: translateX(-50%); top: 10px; width: 60px; height: 60px; } /* Logo ra giữa trên đt */
+            .status-bar { flex-direction: column; gap: 10px; }
+            .progress-container { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <!-- LOGO ĐẶT Ở ĐÂY, SỬ DỤNG CLASS .logo ĐỂ ĐỊNH VỊ GÓC TRÁI -->
+        <img src="Ngọc Sang.jpg" alt="Logo GDQP" class="logo">
+        
+        <h1>TẤN SANG YÊU VỢ BÍCH NGỌC NHIỀU</h1>
+        <p>VỢ IU XINH ĐẸP</p>
+        
+        <div class="exam-tabs" id="exam-tabs">
+            <!-- Nút chọn đề sẽ hiện ở đây -->
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="quiz-info" id="quiz-title">Đang tải dữ liệu...</div>
+        <div id="quiz-container"></div>
+    </div>
+
+    <div class="status-bar">
+        <div class="score-box">Điểm: <span id="score">0</span> / <span id="total">0</span></div>
+        <div class="progress-container">
+            <div class="progress-bar" id="progress"></div>
+        </div>
+        <button class="btn-reset" onclick="resetCurrentExam()">Làm lại đề này</button>
+    </div>
+
+    <script>
+        // ==========================================
+        // DỮ LIỆU (DATA) - ĐÃ THU GỌN ĐỂ CHẠY DEMO
+        // BẠN GIỮ NGUYÊN DỮ LIỆU ĐẦY ĐỦ CỦA BẠN Ở ĐÂY
+        // ==========================================
+
+        // --- ĐỀ 1: 100 CÂU CŨ ---
+        const de1_questions = `
+000001: Một trong những phương hướng cơ bản XDLLVT nhân dân trong giai đoạn mới là gì ?
+A. Xây dựng lực lượng vũ trang nhân dân vững mạnh.
+B. Xây dựng lực lượng dự bị động viên hùng hậu, được huấn luyện và quản lý tốt, bảo đảm khi cần thiết có thể động viên nhanh chóng theo kế hoạch.
+C. Xây dựng lực lượng dân quân du kích, đặt dưới sự lãnh đạo của Đảng.
+D. Xây dựng lực lượng du kích hùng hậu.
+000002: Đâu là phương hướng cơ bản XDLLVT nhân dân trong giai đoạn mới?
+A. Xây dựng lực lượng vũ trang nhân dân vững mạnh đặt dưới sự lãnh đạo của Đảng.
+B. Xây dựng lực lượng vũ trang nhân dân lấy chất lượng là chính, lấy xây dựng chính trị làm cơ sở.
+C. Xây dựng lực lượng dân quân du kích, vững mạnh đặt dưới sự lãnh đạo của Đảng.
+D. Cả ba ý trên.
+000003: Một trong những quan điểm, nguyên tắc cơ bản xây dựng LL vũ trang nhân dân là gì?
+A. Xây dựng lực lượng vũ trang nhân dân có khả năng thích ứng với chiến tranh hiện đại.
+B. Xây dựng lực lượng vũ trang nhân dân có khả năng tác chiến tốt, vũ khí trang bị hiện đại.
+C. Xây dựng lực lượng vũ trang nhân dân có kỷ luật nghiêm, có sức mạnh chiến đấu tốt trong mọi điều kiện.
+D. Đảm bảo cho LLVT nhân dân luôn trong tư thế sẵn sàng chiến đấu và chiến đấu thắng lợi.
+000004: Vì sao lực lượng vũ trang nhân dân phải luôn trong tư thế sẵn sàng chiến đấu? 
+A. Đây là quan điểm phản ánh chức năng, nhiệm vụ chủ yếu cơ bản, thường xuyên của LLVT ND.
+B. Đây là nhiệm vụ thường xuyên, cơ bản trước mắt của lực lượng vũ trang nhân dân.
+C. Đây là yêu cầu của thời kỳ công nghiệp hóa, hiện đại hóa đất nước.
+D. Đây là nhiệm vụ cơ bản lâu dài của lực lượng vũ trang nhân dân Việt Nam.
+000005: Tinh nhuệ về chính trị được thể hiện như thế nào?
+A. Đứng trước tình hình chính trị phức tạp trên thế giới phải biết phân biệt địch ta.
+B. Đứng trước diễn biến của tình hình, có khả năng phân tích và kết luận chính xác đúng, sai từ đó có thái độ đúng đắn với sự việc đó.
+C. Nắm bắt kịp thời tình hình trong nước và quốc tế. 
+D. Kiên quyết đấu tranh với các hiện tượng tiêu cực trong xã hội.
+000006: Thực trạng về chính trị của lực lượng vũ trang nhân dân ta như thế nào? 
+A. Trình độ lí luận, tính nhạy bén, sắc sảo và bản lĩnh chính trị của cán bộ, chiến sĩ ta rất tốt, sẵng sàng chiến đấu chống mọi kẻ thù.
+B. Trình độ lí luận, tính nhạy bén, sắc sảo và bản lĩnh chính trị của không ít cán bộ, chiến sĩ ta chưa tương xứng với vị trí, yêu cầu, nhiệm vụ của LLVT.
+C. Cán bộ, chiến sĩ ta có trình độ lí luận, tính nhạy bén, sắc sảo, sẵng sàng chiến đấu chống mọi kẻ thù xâm lược. 
+D. Trình độ lí luận, tính nhạy bén, sắc sảo và bản lĩnh chính trị của cán bộ, chiến sĩ ta còn yếu kém chưa tương xứng với vị trí, yêu cầu, nhiệm vụ của LLVT.
+000007: Thực trạng về trang bị của lực lượng vũ trang nhân dân ta như thế nào?
+A. Trang bị của lực lượng vũ trang hiện đại và đồng bộ.
+B. Trang bị của lực lượng vũ trang còn lạc hậu và thiếu đồng bộ.
+C. Trang bị của lực lượng vũ trang hiện nay nhiều nhưng chưa đồng bộ.
+D. Trang bị của lực lượng vũ trang số lượng còn ít chưa đáp ứng cho chiến tranh hiện đại. 
+000008: Một trong những thực trạng của lực lượng vũ trang nhân dân ta là gì?
+A. Có khả năng chiến đấu và cơ động nhanh trên các loại địa hình còn hạn chế.
+B. Khả năng chiến đấu và trình độ sẵn sàng chiến đấu của LLVT nhân dân còn có những mặt hạn chế.
+C. Khả năng chiến đấu ở địa hình rừng núi của LL vũ trang nhân dân còn có mặt hạn chế.
+D. Khả năng chiến đấu ở địa hình đồng bằng của lực LLVT nhân dân còn có mặt hạn chế.
+000009: Một trong những thực trạng của lực lượng vũ trang nhân dân ta là gì?
+A. Trình độ lí luận, tính nhạy bén, sắc sảo và bản lĩnh chính trị của một số cán bộ, chiến sĩ ta chưa đáp ứng tình hình mới.
+B. Trên thực tế, trình độ lí luận, tính nhạy bén, sắc sảo và bản lĩnh chính trị của không ít cán bộ, chiến sĩ ta chưa tương xứng với vị trí, yêu cầu, nhiệm vụ của LLVT trong cuộc đấu tranh bảo vệ Tổ quốc XHCN. 
+C. Trình độ lí luận, tính nhạy bén, sắc sảo và bản lĩnh chính trị của cán bộ Đảng viên có lúc còn hạn chế.
+D. Trình độ lí luận, tính nhạy bén, sắc sảo và bản lĩnh chính trị của một bộ phận Đảng viên chuyển biến chậm. 
+000010: Một trong những nội dung xây dựng quân đội theo hướng cách mạng là gì?
+A. Có tinh thần đoàn kết quân dân, đoàn kết nội bộ tốt.
+B. Có tinh thần đoàn kết quân dân, đoàn kết nội bộ, dân chủ rộng rãi. 
+C. Có tinh thần đoàn kết quân dân, đoàn kết nội bộ, đoàn kết quốc tế tốt.
+D. Có tinh thần đoàn kết quân dân, đoàn kết nội bộ, tự giác nghiêm minh.
+000011: Phương hướng xây dựng LLVT nhân dân trong thời kỳ mới là gì?
+A. Xây dựng QĐ, CAND theo hướng cách mạng, chính quy, tinh nhuệ, từng bước hiện đại
+B. Xây dựng lực lượng dự bị động vị cách mạng, chính quuấn luyện và quản lý tốt, bảo đảm khi cần thiết có thể động viên nhanh chóng theo kế hoạch. 
+C. Xây dựng lực lượng dân quân tự vệ vững mạnh rộng khắp, lấy chất lượng là chính.
+D. Cả 3 phương án trên.
+000012: Dựa trên cơ sở nào để thực hiện kết hợp phát triển kinh tế - xã hội với tăng cường cũng cố quốc phòng, an ninh?
+A. Mối quan hệ kinh tế với quốc phòng, an ninh.
+B. Nhiệm vụ phát triển kinh tế - xã hội và nhiệm vụ quốc phòng, an ninh.
+C. Cơ sở lý luận và thực tiễn của sự kết hợp.
+D. Hai nhiệm vụ chiến lược xây dựng và bảo vệ Tổ quốc. 
+000013: Hiện nay để thực hiện thắng lợi hai nhiệm vụ chiến lược Đảng ta xác định như thế nào?
+A. Phải thực hiện đồng thời hai nhiệm vụ chiến lược xây dựng và bảo vệ.
+B. Phải kết hợp chặt chẽ giữa phát triển kinh tế với phát triển quốc phòng, an ninh. 
+C. Phải kết hợp phát triển kinh tế - xã hội với tăng cường củng cố quốc phòng, an ninh.
+D. Phải tăng cường quốc phòng, an ninh gắn với phát triển kinh tế - xã hội.
+000014: Vai trò của kinh tế đối với QP, AN như thế nào?
+A. Kinh tế quyết định sự lớn mạnh và phát triển của QP, AN.
+B. Kinh tế quyết định đến nguồn gốc ra đời, sức mạnh của QP, AN. 
+C. Kinh tế quyết định đến sự tồn tại và phát triển lâu dài của QP, AN.
+D. Kinh tế quyết định đến việc biên chế trang bị vũ khí, phương tiện cho quốc phòng, an ninh.
+000015: Bản chất của chế độ kinh tế - xã hội quyết định như thế nào đối với quốc phòng, an ninh? 
+A. Quyết định bản chất của nền quốc phòng. 
+B. Quyết định đến bản chất của quân đội và công an.
+C. Quyết định đến bản chất của quốc phòng, an ninh.
+D. Quyết định nguồn gốc ra đời và bản chất của quốc phòng, an ninh.
+000016: Thực hiện kết hợp phát triển kinh tế - xã hội với tăng cường cũng cố quốc phòng, an ninh hiện nay, cả nước ta được chia thành mấy vùng kinh tế trọng điểm?
+A. Chia thành 6 vùng kinh tế trọng điểm.
+B. Chia thành 4 vùng kinh tế trọng điểm.
+C. Chia thành 3 vùng kinh tế trọng điểm.
+D. Chia thành 5 vùng kinh tế trọng điểm.
+000017: Kết hợp phát triển kinh tế - xã hội với tăng cường củng cố quốc phòng - an ninh trong xác định chiến lược phát triển kinh tế - xã hội được thể hiện như thế nào?
+A. Theo kế hoạch thống nhất từ trung ương đến địa phương. 
+B. Ngay trong việc xây dựng chiến lược phát triển kinh tế của quốc gia. 
+C. Theo chiến lược phát triển nền kinh tế đất nước.
+D. Ngay trong chiến lược phát triển kinh tế và chiến lược phòng thủ quốc gia.
+000018: Một trong những nội dung chính kết hợp kinh tế - QP, an ninh đối với vùng biên giới là gì? 
+A. Tập trung trước hết vào xây dựng hoàn thiện chiến lược phát triển kinh tế XD thế trận QP, an ninh.
+B. Nhà nước phải có cơ chế chính sách thỏa đáng động viên, khích lệ dân bám trụ biên giới sinh sống, làm ăn.
+C. Tập trung xây dựng các xã trọng điểm về kinh tế và quốc phòng, an ninh. Trước hết, cần tập trung xây dựng phát triển hệ thống hạ tầng cơ sở.
+D. Chú trọng đầu tư phát triển kinh tế - xã hội với xây dựng lực lượng vũ trang vững mạnh.
+000019: Đối với vùng biển đảo nội dung kết hợp phát triển kinh tế - xã hội với tăng cường củng cố quốc phòng, an ninh cần chú ý vấn đề gì ?
+A. Phải quan tâm đến đầu tư phát triển kinh tế, củng cố quốc phòng, an ninh ở các vùng ven biển và các đảo. 
+B. Tập trung xây dựng các xã trọng điểm về kinh tế và quốc phòng, an ninh dọc theo bờ biển và trên các đảo. 
+C. Phải tổ chức tốt việc định canh, định cư và có chính sách phù hợp đặc biệt đối với các đảo. 
+D. Nhà nước phải có cơ chế chính sách thoả đáng động viên khích lệ dân ra đảo bám trụ làm ăn lâu dài.
+000020: Trong nội dung kết hợp kinh tế - xã hội với QP,AN hiện nay cần phát triển công nghiệp quốc gia theo hướng nào?
+A. Ưu tiên đầu tư phát triển công nghiệp nặng một cách hợp lý.
+B. Phát triển theo hướng mỗi nhà máy, xí nghiệp vừa có thể sản xuất hàng dân dụng vừa có thể sản xuất hàng quân sự
+C. Phát triển theo hướng mỗi nhà máy, xí nghiệp, cần lựa chọn SX các sản phẩm phù hợp. 
+D. Phát triển công nghiệp quốc gia theo hướng chuyên sâu trên một số lĩnh vực mũi nhọn.
+000021: Kết hợp phát triển kinh tế - xã hội với tăng cường củng cố quốc phòng, an ninh trong các ngành các lĩnh vực kinh tế chủ yếu nào?
+A. Kết hợp trong công nghiệp.
+B. Kết hợp trong nông, lâm, ngư nghiệp.
+C. Kết hợp trong giao thông vận tải, bưu điện, y tế, khoa học-công nghệ, giáo dục và xây dựng cơ bản.
+D. Cả ba nội dung trên.
+00022: Giải pháp: Bồi dưỡng nâng cao kiến thức, kinh nghiệm kết hợp phát triển kinh tế-xã hội với tăng cường cũng cố quốc phòng, an ninh cho các đối tượng, cần tập trung gì?
+A. Đối tượng bồi dưỡng
+B. Nội dung bồi dưỡng. 
+C. Hình thức bồi dưỡng.
+D. Cả ba giải pháp trên.
+000023: Một trong những nội dung kết hợp phát triển kinh tếnh xã hội với tăng cường cũng cố quốc phòng, an ninh trong nông, lâm, ngư nghiệp là gì?
+A. Phát triển đa dạng các loại hình dịch vụ trong nông lâm ngư nghiệp. 
+B. Đầu tư xây dựng phát triển cơ sở hạ tầng phục vụ đắc lực cho CNH, HĐH nông nghiệp, nông thôn.
+C. Kết hợp nhằm khai thác có hiệu quả tiềm năng đất, rừng, biển, đảo và lực lượng lao động để phát triển đa dạng các ngành trong nông, lâm, ngư nghiệp. 
+D. Kết hợp phải nhằm đưa nông, lâm, ngư nghiệp phát triển theo hướng công nghiệp hoá, hiện đại hoá.
+000024: Nội dung kết hợp phát triển kinh tế – xã hội với tăng cường cũng cố quốc phòng, an ninh trong nông nghiệp nhằm bảo đảm vấn đề gì?
+A. Bảo đảm nhu cầu lương thực, thực phẩm nguyên liệu cho sản xuất và tiêu dùng của xã hội.
+B. Bảo đảm an ninh lương thực và an ninh nông thôn góp phần tạo thế trận phòng thủ, “thế trận lòng dân” vững chắc.
+C. Bảo đảm thắng lợi cho công cuộc CNH, HĐH nông nghiệp, nông thôn hiện nay.
+D. Nhằm đảm bảo nhu cầu tiêu dùng trong nước và nhu cầu xuất khẩu ngày càng tăng.
+000025: Nội dung kết hợp phát triển kinh tế - xã hội với tăng cường củng cố quốc phòng, an ninh trong nông lâm ngư nghiệp cần gắn với vấn đề gì ?
+A. Gắn với việc giải quyết tốt các với các vấn đề xã hội như xoá đói giảm nghèo, nâng cao dân trí, chăm sóc sức khoẻ, đền ơn đáp nghĩa, nâng cao đời sống vật chất, tinh thần cho nhân dân, xây dựng nông thôn văn minh và hiện đại.
+B. Gắn với việc xây dựng cơ sở hạ tầng như điện, đường, trường, trạm.
+C. Gắn với việc xây dựng quy hoạch, kế hoạch thực hiện CNH, HĐH nông nghiệp, nông thôn.
+D. Gắn với việc động viên, khuyến khích nhân dân thực hiện kết hợp Nhà nước và nhân dân cùng làm.
+000026: Một trong những nội dung kết hợp phát triển kinh tế - xã hội với tăng cường củng cố quốc phòng, an ninh trong giao thông vận tải là gì?
+A. Xây dựng hệ thống giao thông vận tải đáp ứng nhu cầu phát triển kinh tế - xã hội, quốc phòng - an ninh.
+B. Trong xây dựng mạng lưới đường bộ phải tính toán đến nhu cầu của quốc phòng - an ninh.
+C. Xây dựng kế hoạch động viên giao thông vận tải cho thời chiến.
+D. Cần chú trọng mở rộng nâng cấp các tuyến đường, hệ thống sân bay, bến cảng phục vụ cả thời bình và thời chiến. 
+000027: Để kết hợp phát triển kinh tế - xã hội với tăng cường củng cố quốc phòng, an ninh thì trong XD cơ bản khi cấp phép đầu tư XD cho các đối tác nước ngoài cần đảm bảo yêu cầu nào? 
+A. Phải được chính phủ thẩm định phê duyệt cấp phép. 
+B. Phải có sự tham gia ý kiến của cơ quan quân sự có thẩm quyền.
+C. Phải thành lập Hội đồng thẩm định có đầy đủ các bộ ngành liên quan.
+D. Đối tác nước ngoài phải trình dự án với Hội đồng đảm bảo các yêu cầu của Chính phủ QĐ.
+000028: Vị trí vai trò của khoa học và công nghệ, giáo dục đối với sự phát triển đất nước là gì?
+A. Là chiến lược, sách lược hàng đầu đối với sự phát triển của quốc gia.
+B. Là động lực quan trọng thúc đẩy sự phát triển của quốc gia.
+C. Là những yếu tố có vai trò quyết định đến sự phát triển của quốc gia.
+D. Đóng vai trò là nền tảng, động lực, là quốc sách hàng đầu đối với sự phát triển của quốc gia.
+000029: Kết hợp phát triển kinh tế - xã hội với quốc phòng, an ninh trong lĩnh vực khoa học và công nghệ, giáo dục cần tập trung nội dung nào?
+A. Cần ưu tiên đầu tư phát triển khoa học và công nghệ phục vụ cho nhu cầu QP, AN.
+B . Nghiên cứu ban hành chính sách khuyến khích các tổ chức cá nhân có đề tài khoa học, dự án công nghệ và sản xuất các sản phẩm có ý nghĩa.
+C. Nhà nước cần có chính sách đầu tư thích đáng cho các dự án các đề tài.
+D. Cần có chiến lược phát triển khoa học và công nghệ giáo dục đáp ứng nhu cầu công nghiệp hoá, HĐH đất nước. 
+000030: Kết hợp phát triển kinh tế – xã hội với tăng cường củng cố QP, AN trong lĩnh vực y tế cần chú ý nội dung nào?
+A. Phát huy vai trò y tế dân sự, sẵn sàng động viên khi có chiến tranh.
+B. Cần có chiến lược đào tạo nguồn nhân lực đáp ứng nhu cầu xã hội và quốc phòng, an ninh.
+C. Phát huy vai trò quân, dân y trên cả nước đặc biệt là các địa bàn chiến lược.
+D. Xây dựng kế hoạch động viên y tế dân sự cho quân sự khi có chiến tranh xảy ra.
+000031: Một trong những nội dung kết hợp phát triển kinh tế - xã hội với tăng cường củng cố quốc phòng, an ninh trong thực hiện nhiệm vụ chiến lược bảo vệ Tổ quốc là gì?
+A. Tổ chức biên chế, bố trí LLVT phải phù hợp với điều kiện kinh tế và nhu cầu phòng thủ đất nước.
+B. Xây dựng lực lượng vũ trang chính quy, tinh nhuệ, từng bước hiện đại đáp ứng nhu cầu bảo vệ Tổ quốc.
+C. Cần có chiến lược đào tạo, bồi dưỡng nguồn nhân lực đáp ứng nhiệm vụ xây dựng và bảo vệ Tổ quốc.
+D. Phát huy tốt vai trò tham mưu của các cơ quan quân sự, công an trong XD chiến lược phòng thủ đất nước
+000032: Kết hợp phát triển kinh tế – xã hội với tăng cường QP, AN trong lĩnh vực đối ngoại cần tập trung nội dung nào?
+A. Trong lĩnh vực kinh tế đối ngoại phải đề cao cảnh giác khi lựa chọn đối tác đầu tư.
+B. Trong liên kết đầu tư với nước ngoài cần chú ý quan tâm đến nhu cầu quốc phòng, an ninh. 
+C. Kết hợp trong việc phân bổ đầu tư vào ngành nào, địa bàn nào có lợi cho phát triển kinh tế, bảo đảm quốc phòng, an ninh của quốc gia.
+D. Kết hợp trong xây dựng và quản lý các dự án, đặc biệt là dự án 100% vốn nước ngoài.
+000033: Để nâng cao hiệu lực quản lý Nhà nước của chính quyền các cấp trong kết hợp phát triển kinh tế xã hội với tăng cường cũng cố QP, AN cần phải làm gì?
+A. Xây dựng và chỉ đạo thực hiện tốt các quy trình, phương pháp quản lý, điều hành của chính quyền các cấp.
+B. Thường xuyên nắm vững chủ trương đường lối của Đảng kịp thời đề ra các nghị quyết lãnh đạo sát đúng.
+C. Tổ chức tốt việc sơ kết, tổng kết rút kinh nghiệm kịp thời để bổ sung chủ trương và chỉ đạo thực hiện. 
+D. Từng cấp phải làm đúng chức năng, NV theo quy định của PL và nghị định 119/2004/NĐ-CP của Chính phủ.
+000034: Vai trò lãnh đạo của các cấp ủy Đảng trong việc kết hợp phát triển kinh tế - xã hội với tăng cường củng cố quốc phòng, an ninh được thể hiện ở chỗ nào?
+A. Từng cấp phải làm đúng chức năng, nhiệm vụ theo quy định của pháp luật và nghị định của Chính phủ.
+B. Xây dựng và chỉ đạo thực hiện tốt các chỉ thị, nghị quyết của các cấp ủy Đảng.
+C. Thường xuyên nắm vững chủ trương đường lối của Đảng, kịp thời để ra các nghị quyết lãnh đạo ngành địa phương mình một cách đúng đăn.
+D. Thường xuyên đôn đốc, kiểm tra việc thực hiện NQ và tổ chức tốt việc sơ kết, tổng kết rút kinh nghiệm.
+000035: Vai trò của kinh tế đối với QP, AN như thế nào?
+A. Kinh tế quyết định sự lớn mạnh và phát triển của QP, AN.
+B. Kinh tế quyết định đến sự tồn tại và phát triển lâu dài của QP, AN. 
+C. Kinh tế quyết định đến việc biên chế trang bị vũ khí, phương tiện cho quốc phòng, an ninh. 
+D. Kinh tế quyết định đến việc cung cấp số lượng, chất lượng nguồn nhân lực cho QP, AN.
+000036: Quốc phòng, an ninh tác động trở lại kinh tế như thế nào? 
+A. Hoạt động quốc phòng, an ninh tiêu tốn đáng kể một phần nguồn nhân lực, vật lực, tài chính của xã hội, là tiêu dùng “mất đi".
+B. Hoạt động quốc QP, AN còn ảnh hưởng đến đường lối phát triển kinh tế, cơ cấu kinh tế. 
+C. Hoạt động quốc phòng, an ninh còn có thể dẫn đến hủy hoại môi trường sinh thái, để lại hậu quả nặng nề cho kinh tế, nhất là khi chiến tranh xảy ra. 
+D. Cả ba nội dung trên.
+000037: Kết hợp phát triển kinh tế - xã hội với tăng cường củng cố quốc phòng, an ninh trong các ngành, các lĩnh vực kinh tế chủ yếu nào?
+A. Kết hợp trong công nghiệp.
+B. Kết hợp trong nông, lâm, ngư nghiệp. 
+C. Kết hợp trong giao thông vận tải, bưu điện, y tế, khoa học-công nghệ, giáo dục và xây dựng cơ bản.
+D. Cả ba nội dung trên.
+000038: Giải pháp: Bồi dưỡng nâng cao kiến thức, kinh nghiệm kết hợp phát triển kinh tế-xã hội với tăng cường củng cố QP, AN cho các đối tượng, cần tập trung chú ý những giải pháp chủ yếu gì? 
+A. Đối tượng bồi dưỡng. 
+B. Nội dung bồi dưỡng. 
+C. Hình thức bồi dưỡng. 
+D. Cả ba giải pháp trên.
+000039: Nhiệm vụ của các nhà máy công nghiệp quốc phòng trong thời bình là gì?
+A. Từng bước tự sản xuất vũ khí, trang bị, phương tiện đáp ứng nhu cầu của lực LL vũ trang. 
+B. Mở rộng liên doanh liên kết giữa các nhà máy công nghiệp Qphòng với công nghiệp các nước tiên tiến.
+C. Ngoài việc sản xuất ra hàng quân sự phải tham gia sản xuất hàng dân sự chất lượng cao phục vụ tiêu dùng và XK. 
+D. Ngoài việc sản xuất vũ khí trang bị cho quân đội cần tham gia phát triển kinh tế, xã hội có hiệu quả cao.
+000040: Đối với vùng núi biên giới, việc kết hợp thực hiện phát triển kinh tế – xã hội với tăng cường củng cố quốc phòng, an ninh cần thực hiện nội dung nào?
+A. Xây dựng phương án đối phó với các tình huống có thể xảy ra ở vùng biên giới. 
+B. Thực hiện tốt chương trình xóa đói giảm nghèo, chương trình 135 về phát triển kinh tế - xã hội đối với các xã nghèo.
+C. Xây dựng quy hoạch, kế hoạch từng bước đưa dân định canh, định cư.
+D. Xây dựng cơ chế chính sách tạo điều kiện phát triển kinh tế cửa khẩu.
+00041: Hoạt động kinh tế là quá trình hoạt động như thế nào?
+A. Là quá trình lao động sản xuất ra của cải vật chất cho xã hội.
+B. Là quá trình hoạt động sản xuất kinh doanh có hiệu quả.
+C. Là quá trình tổ chức lao động, sản xuất một cách hợp lý.
+D. Là quá trình hoạt động sản xuất và tái sản xuất ra của cải vật chất cho xã hội.
+000042: Để xây dựng QP, AN vững mạnh cần phải làm gì ?
+A. Cần phải tăng cường ngân sác sách nhiều hơn cho QP, AN.
+B. Cần phải trang bị chính quy hiện đại cho QP, AN.
+C. Cần có chiến lược phát triển quốc phòng, an ninh.
+D. Cần phải xây dựng, phát triển kinh tế.
+000043: Một trong những vấn đề lớn trong cương lĩnh 2011 về mục tiêu phát triển KT-XH 2011-2020 là gì?
+A. Phấn đấu đến năm 2020 nước ta cơ bản trở thành nước công nghiệp theo hướng hiện đại
+B. Phát triển kinh tế - xã hội gắn với phát triển quốc phòng, an ninh.
+C. Đưa nước ta trở thành một nước công nghiệp hiện đại.
+D. Hoàn thành thắng lợi các nhiệm vụ trong giai đoạn quá độ.
+000044: Kết hợp phát triển kinh tế - xã hội với tăng cường củng cố quốc phòng, an ninh trong thực hiện nhiệm vụ chiến lược bảo vệ Tổ quốc có mấy nội dung?
+A. 3 nội dung
+B. 4 nội dung
+C. 5 nội dung
+D. 6 nội dung
+000045: Người Việt Nam muốn tồn tại, bảo vệ cuộc sống và nền văn hoá của mình chỉ có con đường duy nhất là gì?
+A. Đánh đuổi đế quốc, bảo vệ Tổ quốc.
+B. Đánh đuổi đế quốc thực dân, bảo vệ đất nước.
+C. Đánh đuổi phong kiến thực dân, bảo vệ Tổ quốc. 
+D. Đoàn kết đứng lên đánh giặc, giữ nước.
+000046: Về tư tưởng chỉ đạo tác chiến trong nghệ thuật đánh giặc của ông cha ta là gì?
+A. Kiên quyết không ngừng thế tiến công.
+B. Kiên quyết phòng thủ bảo vệ đất nước.
+C. Thực hiện tiến công liên tục mọi lúc, mọi nơi, từ cục bộ đến toàn bộ.
+D. Thực hiện kết hợp tiến công và phòng thủ.
+000047: Một trong những nội dung dùng mưu đánh giặc trong nghệ thuật Qsự của ông cha ta là gì? 
+A. Lừa địch để đánh vào chỗ yếu, chỗ sơ hở, chỗ ít phòng bị, làm cho chúng bị động, lúng túng đối phó.
+B. Lừa địch đánh vào chỗ yếu khi chúng sơ hở làm cho địch lúng túng đối phó.
+C. Điều địch theo kế hoạch của ta, giành quyền chủ động.
+D. Lấy số lượng ít, đánh với số lượng nhiều.
+000048: Một trong những nội dung dùng kế đánh giặc trong nghệ thuật Qsự của ông cha ta là gì? 
+A. Để điều địch theo ý định của ta, giành quyền chủ động buộc chúng phải đánh theo cách của ta.
+B. Lừa địch đánh vào chỗ yếu làm cho địch lúng túng đối phó.
+C. Lừa địch để đánh vào chỗ yếu, chỗ sơ hở, chỗ ít phòng bị
+D. Lừa địch làm cho chúng bị động, lúng túng đối phó.
+000049: Nội dung của nghệ thuật quân sự Việt Nam từ khi có Đảng lãnh đạo là gì?
+A. Chiến lược quân sự 
+B. Nghệ thuật chiến dịch. 
+C. Chiến thuật.
+D. Cả ba yếu tố trên.
+000050: Chiến lược quân sự trong nghệ thuật quân sự Việt Nam từ khi có Đảng lãnh đạo là gì?
+A. Là tổng thể phương châm, chính sách quân sự
+B. Là tổng thể mưu lược được hoạch định tiến hành chiến tranh thắng lợi.
+C. Là tổng thể phương châm, chính sách được sử dụng trong thời chiế.
+D. Là tổng thể phương châm, chính sách và mưu lược được hoạch định để ngăn ngừa và sẵn sàng tiến hành chiến tranh thắng lợi.
+000051: Một trong những nội dung của chiến lược quân sự Việt Nam từ khi có Đảng lãnh đạo là gì?
+A. Xác định đúng kẻ thù, đúng đối tượng tác chiến.
+B. Xây dựng ý chí kiên cường, tinh thần yêu nước cho toàn dân tộc.
+C. Phát huy sức mạnh của cả dân tộc và thời đại trong chiến tranh bảo vệ Tổ quốc.
+D. Thực hiện tốt chiến tranh nhân dân trong chiến tranh bảo vệ Tổ quốc.
+000052: Nghệ thuật chiến dịch trong nghệ thuật quân sự Việt Nam từ khi có Đảng lãnh đạo là gì?
+A. Là lý luận và thực tiễn chuẩn bị thực hành chiến tranh
+B. Là tổng thể những kế hoạch để tiến hành chiến tranh thắng lợi.
+C. Là tổng thể phương châm, chính sách được sử dụng trong thời chiến.
+D. Là lý luận và thực tiễn chuẩn bị, thực hành chiến dịch và các hoạt động tác chiến tương đương.
+000053: Trong chiến dịch Điện Biên Phủ ta thay đổi phương châm tác chiến như thế nào?
+A. Đánh nhanh, thắng nhanh sang đánh chắc, tiến chắc.
+B. Đánh nhanh, thắng nhanh sang đánh chiếm từng phần
+C. Đánh nhanh, thắng nhanh sang táo bạo thần tốc.
+D. Đánh nhanh, thắng nhanh sang vây lấn.
+000054: Chiến thuật trong nghệ thuật quân sự Việt Nam từ khi có Đảng lãnh đạo là gì? A. Là lí luận và thực tiễn về tổ chức và thực hành chiến đấu của phân đội, binh đội, binh đoàn LLVT
+B. Là lí luận và thực hành chiến đấu của phân đội, binh đội, binh đoàn LLVT 
+C. Là lý luận và thực tiễn chuẩn bị, thực hành chiến dịch và các hoạt động tác chiến tương đương.
+D. Là lí luận và cách đánh trong chiến đấu của các phân đội, binh đội, binh đoàn LLVT
+000055: Chiến dịch phòng ngự Thượng Đức diễn ra năm nào?
+A. Năm 1971.
+B. Năm 1972.
+C. Năm 1973.
+D. Năm 1974. 
+000056: Năm 1974 trong chiến tranh giải phóng đã diễn ra chiến dịch phòng ngự nỗi tiếng nào nào?
+A. Chiến dịch phòng ngự Quảng Trị.
+B. Chiến dịch phòng ngự Tây Nguyên.
+C. Chiến dịch phòng ngự đường 9.
+D. Chiến dịch phòng ngự Thượng Đức
+000057: Năm 1972 trong chiến tranh giải phóng đã diễn ra chiến dịch phòng ngự nổi tiếng nào nào?
+A. Chiến dịch phòng ngự Quảng Trị.
+B . Chiến dịch phòng ngự Tây Nguyên.
+C. Chiến dịch phòng ngự đường 9.
+D. Chiến dịch phòng ngự Thượng Đức.
+000058: Trong bài học kinh nghiệm thứ nhất, đã chỉ rõ kẻ thù của đất nước ta ngày nay là đối tượng nào?
+A. Đế quốc Mỹ và bọn phản động.
+B. Chủ nghĩa đế quốc và các thế lực thù địch.
+C. Lực lượng phản động quốc tế.
+D. Các thế lực thù địch ở trong và ngoài nước. 
+000059: Hoạt động tác chiến của LL vũ trang trong Nghệ thuật quân sự toàn dân đánh giặc là gì?
+A. Kết hợp đánh phân tán, tập trung với bao vây chia cắt.
+C. Kết hợp đánh vừa, đánh lớn với bao vây.
+B. Kết hợp đánh nhỏ, đánh vừa với tập trung.
+D. Kết hợp đánh phân tán, tập trung, kết hợp đánh nhỏ, đánh vừa, đánh lớn.
+000060: Một trong những bài học kinh nghiệm về nghệ thuật quân sự vào sự nghiệp bảo vệ Tổ quốc thời kỳ mới đó là gì?
+A. Mưu kế đánh giặc, mềm dẻo trong chiến đấu kết hợp tiến công với binh vận.
+B . Thực hiện toàn dân, đánh giặc tập trung lực lượng xây dựng tuyến phòng thủ vững chắc.
+C. Tư tưởng chiến đấu của nhân dân biết mở đầu và kết thúc chiến tranh đúng lúc.
+D. Quán triệt tư tưởng lấy ít đánh nhiều, biết tập trung ưu thế lực lượng cần thiết để đánh thắng địch.
+000061: Bài học kinh nghiệm thứ năm về nghệ thuật quân sự vào sự nghiệp bảo vệ Tổ quốc thời kỳ mới là nội dung nào dưới đây ?
+A. Kết hợp tiêu hao, tiêu diệt địch với bảo vệ vững chắc các mục tiêu.
+B. Quán triệt tư tưởng lấy ít địch nhiều kết hợp với tiến công liên tục.
+C. Nghệ thuật toàn quân đánh giặc kết hợp với đánh lớn đánh vừa.
+D. Nghệ thuật dùng sức mạnh tổng hợp các thành phần lực lượng với bao vây chia cắt.
+000062: Bài học kinh nghiệm thứ nhất về nghệ thuật quân sự vào sự nghiệp bảo vệ Tổ quốc thời kỳ mới là gì?
+A. Quán triệt tư tưởng tích cực tiến công.
+B. Kết hợp tiêu hao tiêu diệt với bảo vệ vững chắc các mục tiêu đảm nhiệm.
+C . Nghệ thuật quân sự toàn dân đánh giặc cả nước là một chiến trường.
+D. Nghệ thuật tạo sức mạnh tổng hợp bằng lực, thế, thời và mưu kế.
+000063: Kế sách đánh giặc của ông cha ta là gì?
+A. Tập trung lực lượng xây dựng tuyến phòng thủ vững chắc.
+B. Đánh nhanh thắng nhanh, nhanh chóng tiêu hao tiêu diệt địch ngay từ đầu.
+C. Mềm dẻo với khôn khéo, kết hợp tiến công quân sự với binh vận, ngoại giao, tạo thế mạnh của ta, phá thế mạnh của địch.
+D. Né tránh thế mạnh của địch, quân chủ lực kết hợp với quân địa phương tiến hành CT.
+000064: Nghiên cứu nghệ thuật của các thế hệ ông cha ta, chúng ta có cảm nghĩ gì?
+A. Có quyền tự hào về tinh thần dũng cảm, ý chí kiên cường trong chống giặc ngoại xâm để bảo vệ non sông đất nước.
+B. Tự hào về tinh thần chiến đấu của nhân dân và sẵn sàng tuyên chiến với mọi quân đội, mọi quốc gia.
+C. Tin vào sự bất khả xâm phạm của đất nước ta, không sợ một quốc gia nào.
+D. Tự hào truyền thống chiến đấu kiên cường,bền bỉ, sự chịu đựng nhẫn nhịn của ông cha ta.
+000065: Nghiên cứu nghệ thuật quân sự, rút ra các bài học kinh nghiệm về nghệ thuật quân sự trong sự nghiệp bảo vệ Tổ quốc thời kỳ mới, một trong những trách nhiệm của sinh viên là gì?
+A. Tự hào về lịch sử của đất nước ta và yên tâm học tập công tác không lo có kẻ thù xâm lược.
+B. Yên tâm học tập công tác không phải lo công việc bảo vệ Tổ quốc vì không có kẻ thù xâm lược.
+C. Phải phấn đấu, tu dưỡng để trở thành những công dân tốt, sẵn sàng làm nhiệm vụ khi Tổ quốc cần.
+D. Yên tâm học tập công tác vì đã có lực lượng quân đội hùng mạnh chiến thắng mọi kẻ thù.
+000066: Nghiên cứu nghệ thuật quân sự Việt Nam, rút ra các bài học kinh nghiệm về nghệ thuật quân sự trong sự nghiệp bảo vệ Tquốc thời kỳ mới, một trong những trách nhiệm của sinh viên là gì?
+A. Phát huy tinh thần tự lực, vượt qua khó khăn để hoàn thành nhiệm vụ học tập, đặc biệt là không ngừng bồi đắp lòng yêu quê hương đất nước.
+B. Phát huy tinh thần tự giác, cố gắng học tập và rèn luyện.
+C. Phát huy tính độc lập, tự lực, tự cường để học tập và công tác.
+D. Phát huy tính tự chủ, tự cường, tham gia tốt các hoạt động xã hội.
+000067: Ông cha ta kết hợp đấu tranh giữa các mặt trận quân sự, chính trị, ngoại giao, binh vận nhằm mục đích gì?
+A. Nhằm tổ chức lực lượng lớn hơn địch để thắng chúng.
+B. Nhằm tạo ra sức mạnh tổng hợp, giành thắng lợi trong chiến tranh.
+C. Nhằm phát huy sức mạnh của từng yếu tố.
+D. Có lực lượng lớn hơn địch để thắng chúng.
+000068: Trong nội dung đánh giặc của tổ tiên, mặt trật ngoại giao có vị trí quan trọng như thế nào?
+A. Là mặt qu quan trọng, kết hợp với tiến công địch toàn diện.
+B. Là mặt trận có vị trí rất quan trọng, đề cao tính chính nghĩa của nhân dân ta, phân hóa, cô lập kẻ thù, tạo thế có cho cuộc chiến, kết hợp với mặt trận quân sự, chính trị tạo thế có lợi để kết thúc chiến tranh càng sớm càng tốt.
+C. Là mặt trận giữ vững quyền chủ động, tạo điều kiện cho quân sự.
+D. Là mặt trận động viên tinh thần chiến đấu, là cơ sở cho mặt trận quân sự.
+000069: Trong nghệ thuật đánh giặc của ông cha ta, vị trí của mặt trận chính trị được xác định như thế nào? 
+A. Mặt trận cổ vũ tinh thần yêu nước của nhân dân, quy tụ sức mạnh đại đoàn kết dân tộc, là cơ sở để tạo ra sức mạnh quân sự.
+B. Là cơ sở tạo sức mạnh quân sự, ngoại giao, binh vận. 
+C. Cùng với quân sự quyết định sức mạnh của chiến trường.
+D. Là cơ sở tạo sức mạnh quân sự, ngoại giao.
+000070: Trong nội dung nghệ thuật quân sự của ông cha ta, vị trí của mặt trận quân sự được xác định như thế nào?
+A. Quyết định thắng lợi trực tiếp của chiến tranh.
+B. Là mặt trận cơ bản chỉ phối các mặt trận khác.
+C. Là mặt trận xung kích cổ vũ tinh thần yêu nước.
+D. Có tính quyết định làm thay đổi mối quan hệ đối ngoại giữa các quốc gia trong chiến tranh.
+000071: Nền văn minh sông Hồng còn có tên gọi là gì ?
+A. Văn hoá Bắc bộ. 
+B. Văn hoá lúa nước. 
+C. Văn minh Văn Lang. 
+D. Văn minh Hùng Vương.
+000072: Để bảo vệ đất nước, bảo vệ sự trường tồn của dân tộc, ông cha ta đã làm gì?
+A. Đoàn kết và phát huy tối đa ưu thế của địa hình để lập thế trận đánh giặc.
+B. Đoàn kết và phát huy tốt thế trận địa hình để đánh giặc bảo vệ Tổ quốc.
+C. Xây dựng thế trận phòng thủ đánh giặc giữ nước.
+D. Xây dựng thế trận khu vực phòng thủ bảo vệ Tổ quốc.
+000073: Có mấy yếu tố tác động đến nghệ thuật đánh giặc của ông cha ta?
+A. 3 yếu tố.
+B. 4 yếu tố.
+C. 5 yếu tố.
+D. 6 yếu tố.
+000074: Dân quân tự vệ là lực lượng gì?
+A. Là lực lượng vũ trang có tổ chức; là thành phần của lực lượng vũ trang nhân dân nước CHXHCNVN.
+B. Là lực lượng vũ trang chuyên nghiệp; là thành phần của lực lượng vũ trang nhân dân nước CHXHCNVN.
+C. Là lực lượng vũ trang cách mạng; là thành phần của lực lượng vũ trang nhân dân nước CHXHCNVN.
+D. Là lực lượng vũ trang quần chúng không thoát li sản xuất, công tác; là thành phần của lực lượng vũ trang nhân dân nước Cộng hòa xã hội chủ nghĩa Việt Nam.
+000075: Dưới sự lãnh đạo của Đảng, dân quân tự vệ có vị trí, vai trò như thế nào?
+A. Là một lực lượng chủ yếu trong chiến tranh nhân dân, quốc phòng toàn dân, làm nòng cốt cho toàn dân đánh giặc bảo vệ Tổ quốc, bảo vệ địa phương.
+B. Là một lực lượng quan trọng trong chiến tranh nhân dân, quốc phòng toàn dân, làm nòng cốt cho toàn dân đánh giặc bảo vệ Tổ quốc, bảo vệ địa phương.
+C. Là một lực lượng chiến lược trong chiến tranh nhân dân, quốc phòng toàn dân, làm nòng cốt cho toàn dân đánh giặc bảo vệ Tổ quốc, bảo vệ địa phương.
+D. Là một lực lượng xung kích trong chiến tranh nhân dân, quốc phòng toàn dân, làm nòng cốt cho toàn dân đánh giặc bảo vệ Tổ quốc, bảo vệ địa phương.
+000076: Lực lượng dân quân tự vệ là một trong những công cụ chủ yếu để bảo vệ độc lập chủ quyền, toàn vẹn lãnh thổ đất nước, bảo vệ Đảng, chính quyền, bảo vệ tính mạng và tài sản của NN và ND ở tại cấp nào?
+A. Cấp tỉnh (thành phố). 
+B. Cấp quân khu.
+C. Tại địa phương, cơ sở.
+D. Trên phạm vi cả nước
+000077: Xây dựng lực lượng dân quân tự vệ theo phương hướng nào?
+A. Vững mạnh
+B. Rộng khắp.
+C. Coi trọng chất lượng là chính.
+D. Cả 3 ý trên.
+000078: Một trong những phương hướng xây dựng dân quân tự vệ là gì?
+A. Coi trọng nâng cao quân số và vũ khí trang bị. 
+B. Coi trọng nâng cao chất lượng
+C. Coi trọng chất lượng là chính
+D. Coi trọng nâng cao quân số trên phạm vi cả nước vũ khí trang thiết bị hiện đại là chính.
+000079: Một trong những biện pháp xây dựng dân quân tự vệ trong giai đoạn hiện nay là gì?
+A. Xây dựng lực lượng dân quân tự vệ gắn với xây dựng nông thôn mới.
+B. Xây dựng lực lượng dân quân tự vệ gắn với xây dựng cơ sở vững mạnh toàn diện.
+C. Xây dựng lực lượng dân quân tự vệ gắn với xây dựng phong trào toàn dân bảo vệ an ninh Tổ quốc.
+D. Xây dựng lực lượng dân quân tự vệ gắn với xây dựng khu vực phòng thủ.
+000080: Lực lượng dự bị động viên bao gồm những thành tố nào?
+A. Gồm quân nhân dự bị và phương tiện kĩ thuật đã xếp trong kế hoạch bổ sung cho lực lượng thường trực của quân đội.
+B . Gồm quân nhân dự bị và phương tiện kĩ thuật ngoài kế hoạch bổ sung cho LL thường trực của quân đội.
+C. Gồm quân nhân dự bị và phương tiện kĩ thuật không xếp trong kế hoạch bổ sung cho lực lượng thường trực của quân đội.
+D. Gồm quân nhân dự bị và phương tiện kĩ thuật không trong kế hoạch bổ sung cho LL thường trực của quân đội.
+000081: Danh mục phương tiện kỹ thuật của lực lượng dự bị động viên do cấp nào quy định?
+A. Bộ Quốc phòng.
+C. Uỷ ban nhân dân tỉnh (thành phố).
+B. Chính phủ.
+D. Bộ chỉ huy quân sự tỉnh (thành phố).
+000082: Quân nhân dự bị, phương tiện kĩ thuật trong kế hoạch biên chế cho lực lượng thường trực của quân đội như thế nào?
+A. Thông qua các đơn vị huấn luyện.
+B. Thông qua các đơn vị dự bị động viên.
+C. Thông qua các đơn vị chiến đấu.
+D. Thông qua các đơn vị phục vụ chiến đấu.
+000083: Nội dung quan điểm, nguyên tắc xây dựng lực lượng dự bị động viên là gì?
+A. Xây dựng lực lượng dự bị động viên bảo đảm số lượng đủ, chất lượng cao, xây dựng toàn diện nhưng có trọng tâm, trọng điểm.
+B. Xây dựng lực lượng dự bị động viên phải phát huy sức mạnh tổng hợp của cả hệ thống chính trị.
+C. Xây dựng lực lượng dự bị động viên đặt dưới sự lãnh đạo của Đảng các cấp ở địa phương, bộ, ngành.
+D. Cả 3 ý trên.
+000084: Một trong những quan điểm, nguyên tắc xây dựng lực lượng dự bị động viên là gì?
+A. Xây dựng lực lượng dự bị động viên bảo đảm số lượng đủ, chất lượng cao, xây dựng toàn diện nhưng có trọng tâm, trọng điểm.
+B. Xây dựng lực lượng dự bị động viên phải có sức mạnh như lực lượng quân thường trực.
+C. Xây dựng lực lượng dự bị động viên đặt dưới sự quản lý chặt chẽ của các tổ chức Đảng trong Quân đội.
+D. Xây dựng lực lượng dự bị động viên phải có đầy đủ vũ khí trang kỹ thuật hiện đại.
+000085: Tổ chức các đơn vị dự bị động viên theo phương thức nào?
+B. Đơn vị chuyên môn nghiệp vụ.
+A. Đơn vị sẵn sàng chiến đấu.
+C. Đơn vị biên chế khung thường trực và đơn vị không biên chế khung thường trực.
+D. Đơn vị bảo đảm hậu cần - kĩ thuật.
+000086: Động viên công nghiệp quốc phòng không áp dụng đối với các doanh nghiệp công nghiệp nào?
+A. Doanh nghiệp Nhà nước.
+B. Doanh nghiệp có vốn đầu tư nước ngoài tại Việt Nam
+C. Doanh nghiệp tư nhân.
+D. Doanh nghiệp cổ phần.
+000087: Một trong những nguyên tắc động viên công nghiệp quốc phòng là gì ?
+A. Tiến hành trên cơ sở năng lực sản xuất, sửa chữa đã có của các doanh nghiệp công nghiệp, Nhà nước chỉ đầu tư thêm trang thiết bị chuyên dùng để hoàn chỉnh dây chuyền sản xuất, sửa chữa trang bị cho quân đội 
+B. Tiến hành trên cơ sở năng lực hoạt động của các doanh nghiệp công nghiệp, Nhà nước chỉ đầu tư thêm trang thiết bị chuyên dùng để hoàn chỉnh dây chuyền sản xuất, sửa chữa trang bị cho quân đội
+C. Tiến hành trên cơ sở năng lực hoạt động kinh doanh của các doanh nghiệp công nghiệp, Nhà nước chỉ đầu tư thêm trang thiết bị chuyên dùng để hoàn chỉnh dây chuyền sản xuất, sửa chữa trang bị cho quân đội
+D. Tiến hành trên cơ sở năng lực của các doanh nghiệp công nghiệp, Nhà nước chỉ đầu tư thêm trang thiết bị chuyên dùng để hoàn chỉnh dây chuyền sản xuất, sửa chữa trang bị cho quân đội
+000088: Chuẩn bị và thực hành động viên công nghiệp quốc phòng phải đảm bảo cho yêu cầu thực hiện nhiệm vụ chính trị, kinh tế, xã hội của các cấp nào?
+A. Các địa phương trong thời bình. 
+B. Các địa phương trong thời chiến.
+C. Các địa phương trong cả thời bình và thời chiến.
+D. Các doanh nghiệp công nghiệp trong cả thời bình và thời chiến.
+000089: Nhà nước đảm bảo quyền, lợi ích hợp pháp của DN công nghiệp, người lao động trong trường hợp nào?
+A. Giao chỉ tiêu động viên công nghiệp quốc phòng
+B. Diễn tập động viên công nghiệp quốc phòng.
+C. Xây dựng kế hoạch động viên công nghiệp quốc phòng.
+D. Chuẩn bị và thực hành động viên công nghiệp quốc phòng.
+000090: Ngay trong thời bình công tác động viên công nghiệp quốc phòng phải được sự quan tâm một cách đầy đủ của cơ quan, tổ chức, cá nhân nào?
+A. Của các doanh nghiệp công nghiệp.
+B. Của các đơn vị quân đội.
+C. Của toàn xã hội.
+D. Của cơ quan quân sự các cấp.
+000091: Quốc gia là thực thể pháp lý bao gồm những yếu tố nào cấu thành?
+A. Lãnh thổ.
+B. Dân cư.
+C. Quyền lực công cộng.
+D. Cả 3 ý trên.
+000092: Lãnh thổ quốc gia là gì?
+A. Là phạm vi không gian được giới hạn bởi biên giới quốc gia trên đất liền, thuộc chủ quyền hoàn toàn và đầy đủ của một quốc gia.
+B. Là phạm vi không gian được giới hạn bởi biên giới quốc gia trên biển, thuộc chủ quyền hoàn toàn và đầy đủ của một quốc gia.
+C. Là phạm vi không gian được giới hạn bởi biên giới quốc gia trên không, thuộc chủ quyền hoàn toàn và đầy đủ của một quốc gia.
+D. Là phạm vi không gian được giới hạn bởi biên giới quốc gia, thuộc chủ quyền hoàn toàn và đầy đủ của một quốc gia.
+000093: Lãnh thổ quốc gia Việt Nam bao gồm những vùng nào?
+A. Vùng đất quốc gia
+B. Vùng biển quốc gia, vùng trời quốc gia.
+C. Lãnh thổ quốc gia đặc biệt.
+D. Cả 3 ý trên.
+000094: Vùng đất quốc gia là gì?
+A. Là phần mặt đất và lòng đất của đất liền, của đảo, quần đảo thuộc chủ quyền một quốc gia.
+B. Là phần mặt đất và lòng đất của đất liền thuộc chủ quyền một quốc gia. 
+C. Là phần mặt đất của đất liền, của đảo, quần đảo thuộc chủ quyền một quốc gia. 
+D. Là phần lòng đất của đất liền, của đảo, quần đảo thuộc chủ quyền một quốc gia.
+000095: Vùng đất quốc gia Việt Nam có đặc điểm gì?
+A. Vừa là đất liền.
+B. Vừa là đảo.
+C. Vừa là quần đảo.
+D. Cả 3 ý trên
+000096: Chiều dài đất liền của Việt Nam được xác định từ đâu đến đâu?
+A. Từ Đồng Đăng đến Hà Tiên.
+B. Từ Lũng Cú đến Hà Tiên.
+C. Từ đỉnh Lũng Cú (Hà Giang) đến mũi Cà Mau (Cà Mau). 
+D. Từ Hữu Nghị Quan đến Cà Mau.
+000097: Phần đất liền của vùng đất quốc gia Việt Nam có diện tích là bao nhiêu?
+A. 331,689 km2
+B. 332.000 km2.
+C. Khoảng 331.000 km2.
+D. 332,689 km2.
+000098: Việt Nam có mặt nào trông ra biển
+A. Đông
+B. Nam.
+C. Tây Nam.
+D. Cả 3 phương án trên.
+000099: Chiều dài bờ biển của Việt Nam được xác định từ đâu đến đâu?
+A. Từ Đồng Đăng (Lạng Sơn) đến Hà Tiên (Kiên Giang).
+B. Từ Lũng Cú (Hà Giang) đến Hà Tiên (Kiên Giang).
+C. Từ Móng Cái (Quảng Ninh) đến Hà Tiên (Kiên Giang).
+D. Từ Móng Cái (Quảng Ninh) đến Mũi Cà Mau (Cà Mau).
+000100: Bờ biển của Việt Nam có chiều dài là bao nhiêu?
+A. 3.260 km.
+B. 3.200 km.
+C. 3.160 km.
+D. 3.300 km.
+`;
+
+        const de1_answers = `
+1. B
+2. B
+3. D
+4. A
+5. B
+6. B
+7. B
+8. B
+9. B
+10. C
+11. D
+12. C
+13. C
+14. B
+15. C
+16. C
+17. B
+18. C
+19. D
+20. B
+21. D
+22. D
+23. C
+24. B
+25. A
+26. C
+27. B
+28. D
+29. B
+30. D
+31. A
+32. C
+33. D
+34. C
+35. D
+36. D
+37. D
+38. D
+39. C
+40. B
+41. D
+42. D
+43. A
+44. B
+45. D
+46. C
+47. A
+48. A
+49. D
+50. D
+51. A
+52. D
+53. A
+54. A
+55. D
+56. D
+57. A
+58. B
+59. D
+60. D
+61. A
+62. A
+63. C
+64. A
+65. C
+66. A
+67. B
+68. B
+69. A
+70. A
+71. C
+72. A
+73. A
+74. D
+75. C
+76. C
+77. D
+78. C
+79. B
+80. A
+81. B
+82. B
+83. D
+84. A
+85. C
+86. B
+87. A
+88. B
+89. D
+90. C
+91. D
+92. D
+93. D
+94. A
+95. D
+96. C
+97. A
+98. D
+99. C
+100. A
+`;
+
+        // --- ĐỀ 2: 100 CÂU MỚI ---
+        const de2_questions = `
+000001: Một trong những nội dung Pháp luật về bảo vệ môi trường là nội dung nào?
+A. Khai thác, sử dụng hợp lý tài nguyên thiên nhiên nhằm giữ môi trường sinh thái.
+B. Khai thác, tài nguyên thiên nhiên nhằm giữ môi trường trong lành.
+C. Khai thác, sử dụng có hiệu quả tài nguyên thiên nhiên nhằm giữ môi trường trong lành.
+D. Khai thác, sử dụng hợp lý tài nguyên thiên nhiên nhằm giữ môi trường trong lành.
+000002: Môi trường bị hủy hoại chủ yếu là do đâu?
+A. Do sự “tác động quá mức” của tự nhiên, thiên nhiên đối với các thành phần cấu tạo nên môi trường.
+B. Do sự “tác động quá mức” của con người đối với các thành phần cấu tạo nên môi trường tự nhiên.
+C. Do sự “tác động quá mức” của hanh vi đối với các thành phần cấu tạo nên môi trường tự nhiên.
+D. Do sự “tác động quá mức” của trái đất đối với các thành phần cấu tạo nên môi trường tự nhiên.
+000003: Trong quá trình khai thác các yếu tố (thành phần) chúng ta đã làm ảnh hưởng đến môi trường như thế nào?
+A. Đã làm mất sự cân bằng sinh thái, gây ô nhiễm, suy thoái thậm chí hủy hoại môi trường.
+B. Đã làm mất sự cân bằng sinh thái, gây ô nhiễm, suy thoái thậm chí hủy hoại loài người.
+C. Đã làm mất sự cân bằng sinh thái, gây thiếu oxy hủy hoại môi trường.
+D. Đã làm mất sự cân bằng sinh thái, gây ô nhiễm, thậm chí hủy hoại môi trường.
+000004: Vai trò của Pháp luật trong bảo vệ môi trường được thể hiện ở mấy khía cạnh?
+A. Ở 4 khía cạnh.
+B. Ở 5 khía cạnh.
+C. Ở 6 khía cạnh.
+D. Ở 7 khía cạnh.
+000005: Một trong những khía cạnh về vai trò của Pháp luật bảo vệ môi trường là nội dung nào?
+A. Pháp luật quy định những quy tắc xử sự mà con người phải thực hiện khi khai thác và sử dụng các yếu tố (thành phần) của môi trường sinh thái.
+B. Pháp luật bãi bỏ những quy tắc xử sự mà con người phải thực hiện khi khai thác và sử dụng các yếu tố (thành phần) của môi trường.
+C. Pháp luật bắt buộc quy định những quy tắc xử sự mà con người phải thực hiện khi khai thác và sử dụng các yếu tố (thành phần) của môi trường.
+D. Pháp luật quy định những quy tắc xử sự mà con người phải thực hiện khi khai thác và sử dụng các yếu tố (thành phần) của môi trường.
+000006: Vai trò của Pháp luật bảo vệ môi trường là nội dung nào?
+A. Xây dựng hệ thống các quy chuẩn môi trường, tiêu chuẩn môi trường để bảo vệ môi trường.
+B. Pháp luật xây dựng hệ thống các quy chuẩn môi trường, tiêu chuẩn môi trường để bảo vệ môi trường.
+C. Xây dựng hệ thống Pháp luật quy chuẩn môi trường, tiêu chuẩn môi trường để bảo vệ môi trường.
+D. Pháp luật xây dựng các quy chuẩn môi trường, tiêu chuẩn môi trường để bảo vệ môi trường sinh thái đủ Pháp luật trong việc khai thác, sử dụng các yếu tố của môi trường.
+000007: Vai trò của Pháp luật bảo vệ môi trường là nội dung nào?
+A. Pháp luật quy định chức năng, nhiệm vụ, quyền hạn và hình thức xử phạt đối với các cơ quan, tổ chức, cá nhân tham gia bảo vệ môi trường.
+B. Pháp luật quy định chức năng, nhiệm vụ, và xử lý các quyền hạn của các cơ quan, tổ chức, cá nhân tham gia bảo vệ môi trường. 
+C. Pháp luật có nhiệm vụ, quyền hạn của các cơ quan, tổ chức, cá nhân tham gia bảo vệ môi trường.
+D. Pháp luật quy định chức năng, nhiệm vụ, quyền hạn của các cơ quan, tổ chức, cá nhân tham gia bảo vệ môi trường.
+000008: Một trong những khía cạnh về vai trò của Pháp luật bảo vệ môi trường là nội dung nào?
+A. Giải quyết các tranh chấp liên quan đến Pháp luật bảo vệ môi trường.
+B. Giải quyết các tranh chấp liên quan đến mâu thuẫn và bảo vệ môi trường.
+C. Giải quyết các tranh chấp liên quan đến ô nhiễm môi trường.
+D. Giải quyết các tranh chấp liên quan đến bảo vệ môi trường.
+000009: Pháp luật về tổ chức, quản lý các hoạt động về bảo vệ môi trường được quy định trong Hiến pháp năm nào?
+A. Hiến pháp (1980, 1992, 2013).
+B. Hiến pháp (1982, 1992, 2013).
+C. Hiến pháp (1982, 1992, 2014).
+D. Hiến pháp (1980, 1992, 2017). 
+000010: Nội dung Pháp luật về tổ chức, quản lý các hoạt động về bảo vệ môi trường?
+A. Luật pháp, Pháp lệnh quy định về bảo vệ môi trường.
+B. Luật, Pháp lệnh quy định về bảo vệ môi trường.
+C. Luật pháp, Pháp lệnh quy định về bảo vệ môi trường, sinh thái.
+D. Luật, Pháp lệnh quy định về bảo vệ và giữ gìn môi trường, sinh thái.
+000011: Nội dung Pháp luật về tổ chức, quản lý các hoạt động về bảo vệ môi trường? 
+A. Nghị định, Nghị quyết, Chỉ thị, Quyết định của Chính phủ, Thủ tướng Chính phủ.
+B. Nghị định, Nghị quyết, Chỉ thị, Quyết định của Chính phủ, Thủ tướng Chính phủ và các ban ngành.
+C. Nghị định, Nghị quyết, Quyết định của Chính phủ, Thủ tướng Chính phủ.
+D. Nghị định, Nghị quyết, Quyết định của Chính phủ, Nhà nước và các cơ quan có chức năng.
+000012: Nội dung pháp luật về tổ chức, quản lý các hoạt động về bảo vệ môi trường?
+A. Các văn bản Pháp luật của các Bộ, cơ quan ngang Bộ, UBND Tỉnh các cấp về công tác bảo vệ môi trường.
+B. Các văn bản hướng dẫn của các Bộ, cơ quan ngang Bộ, UBND Tỉnh các cấp về công tác bảo vệ môi trường.
+C. Các văn bản của các Bộ, các quan ngang Bộ, Ủy ban Nhân dân các cấp về công tác bảo vệ môi trường.
+D. Các văn bản hướng dẫn của các Bộ, cơ quan ngang Bộ, UBND các cấp về công tác bảo vệ môi trường.
+000013: Một trong những nội dung Pháp luật xử lý vi phạm trong lĩnh vực bảo vệ môi trường?
+A. Xử lý hình sự.
+B. Xử lý theo quyền hạn của người có chức năng, nhiệm vụ.
+C. Xử lý theo quy định của việc bảo vệ môi trường.
+D. Xử lý hình sự kết hợp với xử lý hành chính.
+000014: Một trong những nội dung Pháp luật xử lý vi phạm trong lĩnh vực bảo vệ môi trường?
+A. Xử lý hình sự kết hợp với xử lý hành chính.
+B. Xử lý vi phạm hành chính.
+C. Xử lý theo quyền hạn của người có chức năng, nhiệm vụ.
+D. Xử lý theo quy định của Luật bảo vệ môi trường.
+000015: Một trong những nội dung Pháp luật xử lý vi phạm trong lĩnh vực bảo vệ môi trường?
+A. Xử lý theo quyền hạn của người có chức năng, nhiệm vụ.
+B. Xử lý theo quy định của Luật BV môi trường.
+C. Xử lý trách nhiệm dân sự trong bảo vệ môi trường.
+D. Xử lý hình sự kết hợp với xử lý hành chính.
+000016: Như thế nào được gọi là tội phạm về môi trường?
+A. Là hành vi nguy hiểm cho xã hội được quy định trong Bộ luật dân sự.
+B. Là hành vi gây nguy hiểm cho xã hội được quy định trong Bộ luật hình sự.
+C. Là hành vi hủy hoại môi trường được quy định trong Bộ luật hình sự.
+D. Là hành vi nguy hiểm cho xã hội được quy định trong Bộ luật hình sự.
+000017: Tội phạm về môi trường được quy định tại chương nào trong Bộ luật hình sự năm 2015 (sửa đổi, bổ sung năm 2017)?
+A. Chương 18.
+B. Chương 19.
+C. Chương 20.
+D. Chương 21.
+000018: Tội phạm về môi trường được chia ra làm bao nhiêu tội danh?
+A. 10 tội danh.
+B. 11 tội danh.
+C. 12 tội danh.
+D. 13 tội danh.
+000019: Các biện pháp phòng, chống chung trong phòng, chống vi phạm Pháp luật về bảo vệ môi trường?
+A. Biện pháp kinh tế; khoa học công nghệ; tuyên truyền giáo dục và biện pháp Pháp luật.
+B . Biện pháp tổ chức hành chính; kinh tế; tuyên truyền giáo dục và biện pháp Pháp luật. 
+C. Biện pháp tổ chức hành chính; kinh tế; khoa học công nghệ; tuyên truyền giáo dục và biện pháp Pháp luật.
+D. Biện pháp tổ chức hành chính; kinh tế; khoa học công nghệ và biện pháp Pháp luật.
+000020: Theo Bộ luật hình sự hiện hành, tội phạm vi phạm quy định về bảo vệ bờ, bãi sông được quy định ở điều nào dưới đây? 
+A. Điều 237.
+B. Điều 238.
+C. Điều 239.
+D. Điều 240.
+000021: Theo Bộ luật hình sự hiện hành, tội sản hủy hoại nguồn lợi thủy sản được quy định ở điều nào dưới đây?
+A. Điều 240.
+B. Điều 241.
+C. Điều 242.
+D. Điều 243.
+000022: Theo Bộ luật hình sự hiện hành, tội hủy hoại rừng được quy định ở điều nào dưới đây? 
+A. Điều 240.
+B. Điều 241.
+C. Điều 242.
+D. Điều 243.
+000023: Theo Bộ luật hình sự hiện hành, tội vi phạm quy định về bảo vệ động vật nguy cấp, quý, hiếm được quy định ở điều nào dưới đây? 
+A. Điều 244.
+B. Điều 245.
+C. Điều 246.
+D. Điều 247.
+000024: Theo Bộ luật hình sự hiện hành, nhóm các hành vi làm lây lan dịch bệnh nguy hiểm được quy định
+A. Điều 239, 240.
+B. Điều 240, 241.
+C. Điều 241, 242.
+D. Điều 242, 243.
+000025: Chủ thể của tội phạm về môi trường, cá nhân là đối tượng nào dưới đây?
+A. Bất kỳ công dân nào đều phải chịu trách nhiệm hình sự.
+B. Bất kỳ người nào đều có trách nhiệm hình sự về bảo vệ môi trường.
+C. Bất kỳ người nào có đủ năng lực trách nhiệm hình sự.
+D . Bất kỳ người nào có đủ năng lực trách nhiệm trong bảo vệ môi trường.
+000026: Mặt chủ quan của tội phạm về môi trường được biểu hiện ở những lỗi nào?
+A. Lỗi cố ý và vô ý.
+B. Lỗi cố ý.
+C. Lỗi vô ý.
+D. Lỗi cố ý hoặc vô ý.
+000027: Hầu hết tội phạm về môi trường thực hiện hành vi phạm tội dưới hình thức lỗi nào? 
+A. Lỗi cố ý.
+B. Lỗi vô ý.
+C. Lỗi cố ý hoặc vô ý.
+D. Lỗi cố ý và vô ý. 
+000028: Có mấy hành vi vi phạm hành chính trong lĩnh vực bảo vệ môi trường?
+A. Có 8 hành vi.
+B. Có 9 hành vi.
+C. Có 10 hành vi.
+D. Có 11 hành vi.
+000029: Hình thức xử lý vi phạm hành chính về bảo vệ môi trường theo quy định của Pháp luật là nội dung nào dưới đây? 
+A. Phạt tiền, tịch thu tang vật, phương tiện vi phạm và áp dụng các biện pháp ngăn chặn hành chính khác.
+B. phạt tiền, cảnh cáo, tịch thu phương tiện vi phạm và áp dụng các biện pháp ngăn chặn hành chính khác.
+C. phạt tiền, cảnh cáo, tịch thu tang vật, phương tiện vi phạm và áp dụng các biện pháp ngăn chặn hành chính khác. 
+D. phạt tiền, cảnh cáo, tịch thu tang vật, phương tiện vi phạm và phạt giam theo quy định của Pháp luật.
+000030: Nguyên nhân, điều kiện khách quan chủ yếu để hình thành tội phạm về môi trường là gì?
+A. Sự phát triển “quá nhanh” và “nóng” của kinh tế - xã hội không tính đến yếu tố bảo vệ môi trường của các ngành, các lĩnh vực kinh tế - xã hội.
+B. Sự phát triển “quá nhanh” và “nóng” của kinh tế - xã hội.
+C. Sự phát triển “quá nhanh” và “nóng” của đời sống xã hội không tính đến yếu tố bảo vệ môi trường của các ngành, các lĩnh vực kinh tế - xã hội.
+D. Sự phát triển “quá nhanh” và “nóng” của các ngành công nghiệp không tính đến yếu tố bảo vệ môi trường của các ngành, các lĩnh vực kinh tế - xã hội.
+000031: một trong những nguyên nhân, điều kiện chủ quan của vi phạm Pháp luật về môi trường là nội dung nào sau đây?
+A. Các cơ quan chức năng đang phát huy hết vai trò, trách nhiệm trong phòng, chống vi phạm Pháp luật về bảo vệ môi trường.
+B. Các cơ quan chức năng đã phát huy hết vai trò, trách nhiệm trong phòng, chống vi phạm Pháp luật về bảo vệ môi trường.
+C. Các cơ quan chức năng cần phát huy hết vai trò, trách nhiệm trong phòng, chống vi phạm Pháp luật về bảo vệ môi trường.
+D. Các cơ quan chức năng chưa phát huy hết vai trò, trách nhiệm trong phòng, chống vi phạm Pháp luật về bảo vệ môi trường.
+000032: Nguyên nhân chính của các đối tượng vi phạm Pháp luật về bảo vệ môi trường?
+A. Đều có mục đích tư lợi cá nhân.
+B. Đều có trách nhiệm, mục đích tư lợi cá nhân.
+C. Đều có động cơ, mục đích tư lợi cá nhân.
+D. Đều có ý đồ, mục đích tư lợi cá nhân.
+000033: Có mấy đặc điểm về phòng, chống vi phạm Pháp luật về bảo vệ môi trường?
+A. Có 4 đặc điểm.
+B. Có 6 đặc điểm.
+C. Có 5 đặc điểm.
+D. Có 3 đặc điểm.
+000034: Một trong những nội dung phòng, chống vi phạm Pháp luật về bảo vệ môi trường?
+A. Nắm tình hình vi phạm Pháp luật về bảo vệ môi trường, nghiên cứu những hoạt động vi phạm Pháp luật của các đối tượng.
+B. Nắm tình hình vi phạm Pháp luật về bảo vệ môi trường, làm rõ những các quy luật trong hoạt động vi phạm Pháp luật của các đối tượng.
+C. Nắm tình hình vi phạm Pháp luật về bảo vệ tài nguyên môi trường, nghiên cứu làm rõ những vấn đề vi phạm Pháp luật của các đối tượng.
+D. Nắm tình hình vi phạm háp luật về bảo vệ môi trường, nghiên cứu làm rõ những vấn đề có tính quy luật trong hoạt động vi phạm Pháp luật của các đối tượng.
+000035: Một trong những nội dung phòng, chống vi phạm Pháp luật về bảo vệ môi trường?
+A. Xác định và làm rõ các điều kiện của vi phạm Pháp luật về bảo vệ môi trường
+B. Xác định và làm rõ các nguyên nhân, điều kiện của vi phạm Pháp luật về bảo vệ môi trường
+C. Xác định và làm rõ các lý do, điều kiện của vi phạm Pháp luật về bảo vệ môi trường
+D. Xác định và làm rõ các nguyên nhân, lý do của vi phạm Pháp luật về bảo vệ môi trường
+000036: Một trong những nội dung phòng, chống vi phạm Pháp luật về bảo vệ môi trường?
+A. Xây dựng các kế hoạch, biện pháp, các giải pháp chủ động hạn chế các nguyên nhân, khắc phục các điều kiện của vi phạm Pháp luật về bảo vệ môi trường.
+B. Xây dựng các tình huồng, giải pháp chủ động hạn chế các nguyên nhân, khắc phục các điều kiện của vi phạm Pháp luật về bảo vệ môi trường.
+C. Xây dựng các kế hoạch, biện pháp, chủ động hạn chế các nguyên nhân, khắc phục các điều kiện của vi phạm Pháp luật về bảo vệ môi trường.
+D. Xây dựng các kế hoạch hạn chế các nguyên nhân, khắc phục các điều kiện của vi phạm Pháp luật về bảo vệ môi trường.
+000037: Một trong những nội dung phòng, chống vi phạm Pháp luật về bảo vệ môi trường?
+A. Tiến hành các hoạt động thanh tra, xử lý vi phạm Pháp luật về bảo vệ môi trường.
+B. Tiến hành các hoạt động kiểm tra, xử lý vi phạm Pháp luật về bảo vệ môi trường.
+C. Tiến hành các hoạt động điều tra, xử lý vi phạm Pháp luật về bảo vệ môi trường.
+D. Tiến hành các hình thức điều tra, xử lý vi phạm Pháp luật về bảo vệ môi trường.
+000038: Có mấy biện pháp phòng, chống chung trong phòng, chống vi phạm Pháp luật về bảo vệ môi trường?
+A. Có 4 biện pháp.
+B. Có 5 biện pháp.
+C. Có 6 biện pháp.
+D. Có 7 biện pháp.
+000039: Khái niệm pháp luật về bảo đảm trật tự, an toàn giao thông?
+A. Là một bộ phận của hệ thống pháp luật hành chính nhà nước, bao gồm hệ thống các văn bản quy phạm pháp luật do Nhà nước ban hành.
+B. Là hệ thống pháp luật của nhà nước, bao gồm các văn bản quy phạm pháp luật do Nhà nước ban hành.
+C. Là một bộ phận cấu thành của hệ thống pháp luật nhà nước, bao gồm hệ thống các văn bản quy phạm pháp luật do Nhà nước ban hành.
+D. Là một bộ phận hợp thành của hệ thống pháp luật nhà nước, bao gồm hệ thống các văn bản pháp luật do Nhà nước ban hành.
+000040: Mục đích pháp luật về bảo đảm trật tự, an toàn giao thông?
+A. Nhằm điều chỉnh các quan hệ xã hội phát sinh trong điều hành của các cơ quan quản lý nhà nước, tổ chức xã hội và công dân trên lĩnh vực bảo đảm trật tự, an toàn giao thông.
+B. Nhằm điều chỉnh các quan hệ xã hội phát sinh trong quá trình tổ chức, thực hiện hoạt động chấp hành và điều hành của các cơ quan quản lý nhà nước, tổ chức xã hội và công dân trên lĩnh vực bảo đảm trật tự, an toàn giao thông.
+C. Nhằm điều hòa các quan hệ xã hội nảy sinh trong tổ chức, điều hành của các cơ quan quản lý nhà nước, tổ chức xã hội và công dân trên lĩnh vực bảo đảm trật tự, an toàn giao thông.
+D. Nhằm điều hòa các quan hệ xã hội phát sinh trong quá trình tổ chức điều hành của các cơ quan quản lý nhà nước trên lĩnh vực bảo đảm trật tự, an toàn giao thông.
+000041: Vai trò của pháp luật về bảo đảm trật tự, an toàn giao thông?
+A. Pháp luật về bảo đảm trật tự an toàn giao thông là ý chí của Đảng, Nhà nước để chỉ đạo và tổ chức thực hiện bảo đảm trật tự an toàn giao thông.
+B. Pháp luật về bảo đảm trật tự an toàn giao thông là ý chí, nguyện vọng của nhân dân do Nhà nước chỉ đạo và tổ chức thực hiện bảo đảm trật tự an toàn giao thông.
+C. Pháp luật về bảo đảm trật tự an toàn giao thông là ý chí của Nhà nước để chỉ đạo và tổ chức thực hiện bảo đảm trật tự an toàn giao thông.
+D. Pháp luật về bảo đảm trật tự an toàn giao thông là ý chí của Nhà nước, Quốc hội để chỉ đạo và tổ chức thực hiện bảo đảm trật tự an toàn giao thông.
+000042: Vai trò của pháp luật về bảo đảm trật tự, an giao thông?
+A. Pháp luật về bảo đảm trật tự an toàn giao thông an toàn pháp lý rất quan trọng nhằm quản lý nhà nước về bảo đảm trật tự an toàn giao thông, trật tự an toàn xã hội. 
+B. Pháp luật về bảo đảm trật tự an toàn giao thông là cơ sở, công cụ pháp lý quan trọng nhằm quản lý tổ chức, cá nhân về bảo đảm trật tự an toàn giao thông, trật tự an toàn xã hội. 
+C. Pháp luật về bảo đảm trật tự an toàn giao thông là công cụ pháp lý cực kỳ quan trọng để quản lý hành chính về bảo đảm trật tự an toàn giao thông, trật tự an toàn xã hội. 
+D. Pháp luật về bảo đảm trật tự an toàn giao thông là cơ sở, công cụ pháp lý quan trọng để thực hiện chức năng quản lý nhà nước về bảo đảm trật tự an toàn giao thông, trật tự an toàn xã hội. 
+000043: Một trong những nội dung cơ bản của pháp luật về bảo đảm trật tự, an toàn giao thông?
+A. Các văn bản quy phạm pháp luật do Quốc hội ban hành có liên quan đến bảo đảm trật tự an toàn giao thông.
+B. Các văn bản quy phạm pháp luật do Chính phủ ban hành có liên quan đến bảo đảm trật tự an toàn giao thông.
+C. Các văn bản quy phạm pháp luật do Nhà nước ban hành có liên quan đến bảo đảm trật tự an toàn giao thông.
+D. Các văn bản quy phạm pháp luật do Chính phủ và Quốc hội ban hành có liên quan đến bảo đảm trật tự an toàn giao thông.
+000044: Một trong những nội dung cơ bản của pháp luật về bảo đảm trật tự, an toàn giao thông?
+A. Các văn bản quy phạm pháp luật do các cơ quan có thẩm quyền ở trung ương, địa phương, các cơ quan liên bộ ban hành có liên quan đến bảo đảm trật tự an toàn giao thông.
+B. Các văn bản quy phạm pháp luật do các cơ quan hành chính ở trung ương, địa phương, các cơ quan liên ngành, liên bộ ban hành có liên quan đến bảo đảm trật tự an toàn giao thông.
+C. Các văn bản quy phạm pháp luật do các bộ, ngành ở trung ương, địa phương, các cơ quan liên ngành ban hành có liên quan đến bảo đảm trật tự an toàn giao thông.
+D. Các văn bản quy phạm pháp luật do các cơ quan ban, ngành ở trung ương, địa phương, các cơ quan liên ngành có liên quan đến bảo đảm trật tự an toàn giao thông. 
+000045: Khái niệm vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông?
+A. Vi phạm pháp luật về bảo đảm trật tự an toàn giao thông là hành vi không đúng với pháp luật, có lỗi do người có năng lực trách nhiệm pháp lý thực hiện.
+B. Vi phạm pháp luật về bảo đảm trật tự an toàn giao thông là hành vi trái pháp luật, có lỗi do chủ thể đủ 18 tuổi thực hiện. 
+C. Vi phạm pháp luật về bảo đảm trật tự an toàn giao thông là hành vi trái pháp luật, có lỗi do chủ thể có năng lực trách nhiệm pháp lý thực hiện.
+D. Vi phạm pháp luật về bảo đảm trật tự an toàn giao thông bao gồm những lỗi do chủ thể có năng lực trách nhiệm hình sự thực hiện.
+000046: Vi phạm hành chính xảy ra trong lĩnh bảo đảm trật tự, an toàn giao thông được hiểu như thế nào? 
+A. Là hành vi vi phạm pháp luật của cá nhân, tổ chức thực hiện, vi phạm quy định của pháp luật về bảo đảm trật tự, an toàn giao thông mà không phải là tội phạm và theo quy định của pháp luật phải bị xử phạt vi phạm hành chính. 
+B. Là hành vi phạm lỗi do cá nhân thực hiện, vi phạm quy định của pháp luật về bảo đảm trật tự, an toàn giao thông mà không phải là tội phạm và theo quy định của hiến pháp phải bị xử phạt vi phạm hành chính.
+C. Là hành vi mắc lỗi do các tổ chức thực hiện, vi phạm những điều của pháp luật về bảo đảm trật tự, an toàn giao thông mà không phải là tội phạm và theo quy định của pháp luật, phải bị xử phạt vi phạm hành chính. 
+D. Là hành vi có lỗi do cá nhân, tổ chức thực hiện, vi phạm quy định của pháp luật về bảo đảm trật tự, an toàn giao thông mà không phải là tội phạm và theo quy định của pháp luật, phải bị xử phạt vi phạm hành chính.
+000047: Vi phạm hình sự về bảo đảm trật tự an toàn giao thông là thế nào?
+A. Là những hành vi nguy hiểm cho xã hội được quy định trong Bộ Luật hình sự, do người có năng lực trách nhiệm hình sự và đủ độ tuổi chịu trách nhiệm hình sự thực hiện một cách cố ý hoặc vô ý.
+B. Là những hành vi nguy hiểm cho cá nhân, tổ chức được quy định trong Bộ Luật hình sự, do người có năng lực trách nhiệm hình sự thực hiện một cách cố ý hoặc vô ý.
+C. Là những hành vi nguy hiểm đến cho xã hội được quy định trong Bộ Luật hình sự, do người có đủ 18 tuổi thực hiện một cách cố ý hoặc vô ý.
+D. Là những hành vi nguy hiểm cho xã hội được quy định trong Bộ Luật hình sự, do người có đủ 16 tuổi thực hiện một cách cố ý hoặc vô ý. 
+000048: Có mấy dấu hiệu cơ bản của vi phạm hành chính xảy ra trong bảo đảm trật tự, an toàn giao thông?
+A. Có 5 dấu hiệu.
+B. Có 4 dấu hiệu.
+C. Có 6 dấu hiệu.
+D. Có 8 dấu hiệu.
+000049: Có mấy dấu hiệu pháp lý của tội phạm an toàn giao thông?
+A. Có 5 dấu hiệu.
+B. Có 6 dấu hiệu.
+C. Có 4 dấu hiệu.
+D. Có 8 dấu hiệu.
+000050: Nguyên nhân của tình hình vì phạm pháp luật về bảo đảm trật tự, an toàn giao thông?
+A. Quản lý nhà nước về hoạt động giao yếu kém, hạn chế.
+B. Sự không tương thích giữa các yếu tố công còn nhiềunh hoạt động giao thông vận tải quốc gia. 
+C. Tác động tiêu cực của các yếu tố thiên nhiên, môi trường đối với người tham gia giao thông.
+D. Cả 3 phương án trên.
+000051: Phòng ngừa vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông là gì?
+A. Là hoạt động của các cơ quan Nhà nước, các tổ chức xã hội và công dân bằng nhiều hình thức, biện pháp hướng đến việc triệt tiêu các nguyên nhân, điều kiện của vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông.
+B. Là hoạt động của các cơ quan chức năng, các tổ chức chính hấp và công dân bằng các biện pháp hướng đến việc triệt tiêu các nguyên nhân, điều kiện của vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông.
+C. Là hoạt động của các cơ quan chuyên môn, các tổ chức đoàn thể và công dân bằng việc hướng đến triệt tiêu các nguyên nhân, điều kiện của vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông.
+D. Là hoạt động của các đoàn thể chính trị, xã hội và mọi công dân bằng nhiều biện pháp hướng đến việc triệt tiêu các nguyên nhân, điều kiện của vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông.
+000052: Mục đích của phòng ngừa vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông là gì? 
+A. Ngăn chặn, hạn chế làm giảm và tiến tới loại trừ vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông ra khỏi đời sống xã hội.
+B. Ngăn chặn, hạn chế làm giảm và từng bước loại trừ vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông ra khỏi đời sống xã hội.
+C. Ngăn chặn, đẩy lùi và từng bước loại bỏ vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông ra khỏi đời sống xã hội.
+D. Ngăn chặn, từng bước giảm thiểu, loại bỏ vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông ra khỏi đời sống xã hội.
+000053: Biểu hiện trong đấu tranh chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông?
+A. Là hoạt động của các cơ quan chức năng có thẩm quyền căn cứ vào các quy định của pháp luật, tiến hành tổng hợp các biện pháp theo quy định.
+B. Là hoạt động của nhà nước, căn cứ vào các quy định của pháp luật, tiến hành tổng hợp các biện pháp theo quy định.
+C. Là hoạt động của các cơ quan quản lý nhà nước có thẩm quyền căn cứ vào các quy định của pháp luật, tiến hành tổng hợp các biện pháp theo quy định.
+D. Là hoạt động của các cơ quan lập pháp, căn cứ vào các quy định của pháp luật, tiến hành tổng hợp các biện pháp theo quy định.
+000054: Có mấy chủ thể quan hệ phối hợp trong thực hiện phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông?
+A. Có 8 chủ thể.
+B. Có 6 chủ thể.
+C. Có 5 chủ thể.
+D. Có 7 chủ thể.
+000055: Có mấy biện pháp phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông?
+A. Có 7 biện pháp.
+B. Có 8 biện pháp.
+C. Có 6 biện pháp.
+D. Có 9 biện pháp.
+000056: Một trong những biện pháp phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông? 
+A. Tham mưu với Nhà nước xây dựng và hoàn thiện hệ thống các văn bản pháp quy phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông.
+B. Tham mưu, đề xuất với Nhà nước xây dựng và hoàn thiện hệ thống các văn bản pháp luật phục vụ phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông.
+C. Đề xuất với Đảng, Nhà nước xây dựng và hoàn chỉnh các văn bản pháp luật phục vụ phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông.
+D. Tham mưu, đề xuất với Nhà nước, Quốc hội xây dựng các văn bản pháp luật phục vụ phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông.
+000057: Một trong những biện pháp phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông?
+A. Tham mưu cho chính quyền các cấp đề ra chủ trương, biện pháp phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông.
+B. Tham mưu cho cấp ủy Đảng, chính quyền địa phương đề ra chủ trương, biện pháp phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông.
+C. Tham mưu cho cấp ủy Đảng, chính quyền các cấp đề ra chủ trương, biện pháp phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông.
+D. Tham mưu cho cấp ủy Đảng, ủy ban nhân dân các cấp đề ra chủ trương, biện pháp phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông.
+000058: Một trong những biện pháp phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông? 
+A. Tuyên truyền, phổ biến pháp luật để nâng cao ý thức chấp hành pháp luật về bảo đảm trật tự, an toàn giao thông.
+B. Tuyên truyền, quán triệt, giáo dục pháp luật nâng cao nhận thức chấp hành nghiêm pháp luật về bảo đảm trật tự, an toàn giao thông.
+C. Tuyên truyền, phổ biến các văn bản pháp luật để nâng cao ý thức chấp hành pháp luật về bảo đảm trật tự, ATGT. 
+D. Tuyên truyền, phổ biến, giáo dục pháp luật để nâng cao ý thức chonh giao thông để nâng cao ý thức chấp hành
+000059: Một trong những biện pháp phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông?
+A. Phát động phong trào toàn dân tham gia phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông, gắn với thực hiện phong trào “Toàn dân tham gia bảo vệ an ninh Tổ quốc”.
+B. Động viên nhân dân tham gia thực hiện pháp luật về bảo đảm trật tự, an toàn giao thông, gắn với thực hiện phong trào “Toàn dân tham gia bảo vệ an ninh Tổ quốc”. 
+C. Phát động các tổ chức, cá nhân chấp hành nghiem pháp luật về bảo đảm trật tự, an toàn giao thông, gắn với thực hiện phong trào “Toàn dân tham gia bảo vệ an ninh Tổ quốc”. 
+D. Phát động toàn dân tích cực phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông, gắn với thực hiện phong trào “Toàn dân tham gia bảo vệ an ninh Tổ quốc”. 
+000060: Một trong những biện pháp phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông?
+A. Tổ chức thực hiện hiệu quả các giải pháp phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông gắn với nhiệm vụ của từng ngành.
+B. Tổ chức thực hiện tốt các biện pháp phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông gắn với chức năng, nhiệm vụ của từng ngành, từng lực lượng.
+C. Tổ chức thực hiện tốt các phương pháp phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông gắn với chức năng của từng ngành.
+D. Tổ chức thực hiện nghiêm các biện pháp phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông gắn với nhiệm vụ của cấp ủy các cấp.
+000061: Một trong những biện pháp phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông? 
+A. Phát hiện, xử lý triệt để các hành vi vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông theo quy định của pháp luật hiện hành.
+B. Phát hiện, xử lý hiệu quả các hành vi vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông theo pháp luật.
+C. Phát hiện, xử lý nghiêm các hành vi vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông theo quy định của pháp luật.
+D. Phát hiện, xử lý dứt điểm các hành vi vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông theo quy định của pháp luật Việt Nam.
+000062: Một trong những biện pháp phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông? 
+A. Phối hợp kịp thời với các lực lượng và các tổ chức xã hội trong việc thực hiện phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông. 
+B. Phối hợp hiệu quả với các cấp và các tổ chức xã hội trong việc thực hiện phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông.
+C. Phối hợp tốt các ban ngành, các lực lượng và các tổ chức xã hội trong việc thực hiện phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông.
+D. Phối hợp tốt các ngành, các cấp, các lực lượng và các tổ chức xã hội trong việc thực hiện phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông.
+000063: Trách nhiệm của nhà trường trong phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông?
+A. Tuyên truyền, vận động thầy, cô giáo và sinh viên chấp hành nghiêm pháp luật bảo đảm trật tự, an toàn giao thông bằng các nội dung, hình thức phong phú.
+B. Tuyên truyền, vận động các ban ngành, đoàn thể chấp hành nghiêm pháp luật bảo đảm trật tự, an toàn giao thông bằng các nội dung, hình thức phong phú.
+C. Tuyên truyền, vận động học sinh, sinh viên thực hiện nghiêm pháp luật bảo đảm trật tự, an toàn giao thông bằng các nội dung, hình thức phong phú.
+D. Tuyên truyền, vận động thầy, cô giáo và sinh viên chấp hành nghiêm pháp luật bảo đảm trật tự, an toàn giao thông bằng những việc làm cụ thể, thiết thực.
+000064: Trách nhiệm của nhà trường trong phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông? 
+A. Xây dựng nội quy bảo đảm trật tự, an toàn giao thông trong Nhà trường và xử lý triệt để các hành vi vi phạm nội quy.
+B. Xây dựng nội quy bảo đảm trật tự, an toàn giao thông trong Nhà trường và xử lý nghiêm đối với các hành vi vi phạm nội quy.
+C. Xây dựng các biện pháp cụ thể về bảo đảm trật tự, an toàn giao thông trong Nhà trường và xử lý nghiêm với các hành vi vi phạm nội quy.
+D. Xây dựng quy định bảo đảm trật tự, an toàn giao thông trong Nhà trường và xử lý dứt điểm những hành vi vi phạm nội quy.
+000065: Trách nhiệm của nhà trường trong phòng, chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông?
+A. Phối hợp với gia đình học sinh, sinh viên và các đơn vị, lực lượng trong việc nắm thông tin về những vụ việc vi phạm của thầy, cô giáo và học sinh, sinh viên.
+B. Phối hợp với cấp ủy, chính quyền địa phương và gia đình học sinh, sinh viên trao đổi thông tin về tình hình vi phạm của thầy, cô giáo và học sinh, sinh viên.
+C. Phối hợp với gia đình học sinh, sinh viên và các đơn vị, lực lượng trong việc trao đổi thông tin về tình hình vi phạm của thầy, cô giáo và học sinh, sinh viên.
+D. Phối hợp với gia đình, bạn bè học sinh, sinh viên và các lực lượng, trao đổi thông tin về tình hình vi phạm của thầy, cô giáo và học sinh, sinh viên.
+000066: Khái niệm các tội phạm xâm phạm danh dự, nhân phẩm của người khác là như thế nào?
+A. Là những hành vi nguy hiểm cho xã hội được quy định trong Bộ luật hình sự, do người có năng lực trách nhiệm hình sự và đủ tuổi chịu trách nhiệm hình sự thực hiện một cách cố ý hoặc vô ý.
+B. Là những hành vi gây ảnh hưởng cho xã hội được quy định trong Bộ luật hình sự, do người có đủ 18 tuổi thực hiện một cách cố ý hoặc vô ý.
+C. Là những hành vi nguy hại cho xã hội được quy định trong Bộ luật hình sự, do người có năng lực trách nhiệm hình sự thực hiện một cách cố ý hoặc vô ý.
+D. Là những hành vi nguy hiểm cho cá nhân và tổ chức được quy định trong Bộ luật hình sự, do người có năng lực trách nhiệm hình sự và đủ tuổi chịu trách nhiệm hình sự thực hiện một cách cố ý hoặc vô ý.
+000067: Nhân phẩm của con người được hiểu như thế nào?
+A. Là phẩm chất, giá trị vật chất của một con người cụ thể và được pháp luật bảo vệ.
+B. Là phẩm chất, giá trị tinh thần của một con người cụ thể và được pháp luật bảo vệ.
+C. Là phẩm chất, giá trị của đời sống những con người cụ thể và được pháp luật bảo vệ.
+D. Là phẩm chất, giá trị của một con người cụ thể và được pháp luật bảo vệ.
+000068: Thế nào là hành vi xâm phạm nhân phẩm, danh dự của con người?
+A. Là làm cho người đó bị coi thường, bị khinh rẻ trong gia đình, tập thể, trong cộng đồng dân cư, trong xã hội.
+B. Là làm cho nhiều người bị xúc phạm, bị khinh rẻ trong gia đình, tập thể, trong nhân dân, trong xã hội. 
+C. Là làm cho người đó bị xúc phạm, bị coi thường, bị khinh rẻ trong gia đình, tập thể, trong nhân dân, trong xã hội.
+D. Là làm cho mỗi cá nhân bị xúc phạm, bị coi thường trong gia đình, tập thể, trong nhân dân, trong xã hội.
+000069: Nội dung của phòng ngừa tội phạm là gì?
+A. Là nội dung chính, là tư tưởng chỉ đạo trong hoạt động đấu tranh ngăn chặn, phòng ngừa không để tội phạm xảy ra. 
+B. Là những quan điểm, tư tưởng chỉ đạo trong công tác đấu tranh phòng chống tội phạm, ngăn ngừa các loại tội phạm có thể xảy ra.
+C. Là phương hướng chính, là tư tưởng chỉ đạo trong công tác đấu tranh phòng chống tội phạm, phòng ngừa không để tội phạm xảy ra.
+D. Là những phương hướng, tư tưởng chỉ đạo trong công tác đấu tranh phòng chống tội phạm, phòng ngừa không để tội phạm xảy ra.
+000070: Ý nghĩa của việc phòng ngừa tội phạm?
+A. Có ý nghĩa chính trị xã hội to lớn, nhằm giữ vững trật tự an toàn xã hội, bảo vệ tài sản của xã hội, danh dự, phẩm giá của mọi người dân.
+B. Có ý nghĩa chính trị xã hội sâu sắc, giúp giữ vững an ninh quốc gia, trật tự an toàn xã hội, bảo vệ tài sản của xã hội, tính mạng, sức khoẻ, danh dự, phẩm giá của mọi người dân.
+C. Có ý nghĩa chính trị sâu sắc, giữ vững an ninh quốc gia, bảo vệ tài sản của xã hội, tính mạng, sức khoẻ, danh dự, phẩm giá của mọi người dân và xã hội.
+D. Có ý nghĩa sâu sắc, ngăn ngừa giúp giữ vững an ninh chính trị, trật tự an toàn xã hội, bảo vệ tài sản, tính mạng, danh dự, phẩm giá của mọi người dân.
+000071: Phòng, chống tội phạm nhằm mục đích gì?
+A. Là khắc phục, ngăn chặn các nguyên nhân, điều kiện của tình trạng phạm tội nhằm hạn chế, tiến tới loại trừ tội phạm ra khỏi đời sống xã hội.
+B. Là khắc phục, thủ tiêu các điều kiện của tình trạng phạm tội nhằm ngăn chặn, tiến tới loại bỏ tội phạm ra khỏi đời sống xã hội.
+C. Là phát hiện, khắc phục các nguyên nhân, điều kiện của tình trạng phạm tội nhằm loại trừ tội phạm ra khỏi đời sống xã hội.
+D. Là khắc phục, thủ tiêu các nguyên nhân, điều kiện của tình trạng phạm tội nhằm ngăn chặn, hạn chế, làm giảm từng bước tiến tới loại trừ tội phạm ra khỏi đời sống xã hội.
+000072: Tính chất của phòng, chống tội phạm?
+A. Hạn chế đến mức thấp nhất hậu quả, tác hại khi tội phạm xảy ra.
+B. Hạn chế những hậu quả, tác hại khi tội phạm xảy ra.
+C. Hạn chế, ngăn ngừa đến mức thấp nhất những tác hại khi tội phạm xảy ra.
+D. Hạn chế đến những vấn đề gây ra hậu quả, tác hại khi tội phạm xảy ra.
+000073: Trách nhiệm của Quốc hội trong phòng ngừa tội phạm?
+A. Thành lập các uỷ ban, các tiểu ban giúp cho Quốc hội soạn thảo ban hành các văn bản có liên quan đến công tác đấu tranh chống tội phạm.
+B. Thành lập các uỷ ban, các tiểu ban giúp cho Quốc hội soạn thảo ban hành các văn bản pháp luật có liên quan đến công tác đấu tranh chống tội phạm.
+C. Thành lập các tiểu ban giúp cho Quốc hội soạn thảo ban hành các văn bản pháp luật có liên quan đến hoạt động đấu tranh chống tội phạm.
+D. Thành lập các tiểu ban giúp cho QH soạn thảo ban hành các VBPL liên quan đến đấu tranh chống tội phạm.
+000074: Nhiệm vụ của Quốc hội trong phòng ngừa tội phạm?
+A. Giám sát việc tuân thủ pháp luật trong công tác đấu tranh phòng, chống tội phạm của các cơ quan nhà nước, các tổ chức xã hội.
+B. Giám sát thường xuyên việc tuân thủ pháp luật trong công tác đấu tranh phòng, chống tội phạm của các cơ quan, các tổ chức xã hội.
+C. Giám sát chặt chẽ việc tuân thủ pháp luật trong công tác đấu tranh phòng, chống tội phạm của các cơ quan chức năng, các tổ chức xã hội.
+D. Giám sát chặt chẽ việc tuân thủ pháp luật trong công tác đấu tranh phòng, chống tội phạm của cấp ủy các cấp, các tổ chức xã hội.
+000075: Thẩm quyền của Hội đồng nhân dân các địa phương trong phòng, chống tội phạm?
+A. Hội đồng nhân dân địa phương ra các Nghị quyết về phòng, chống, ngăn chặn tội phạm ở địa phương mình.
+B. Hội đồng nhân dân địa phương ra các Nghị quyết, chỉ thị về phòng, chống tội phạm ở địa phương mình.
+C. Hội đồng nhân dân địa phương ra các Nghị quyết chuyên đề về phòng, chống tội phạm ở địa phương mình. 
+D. Hội đồng nhân dân địa phương ra các Nghị quyết về phòng, chống tội phạm ở địa phương mình.
+000076: Nhiệm vụ của Chính phủ và ủy ban nhân dân các cấp trong phòng, chống tội phạm?
+A. Cụ thể hoá các chỉ thị, nghị quyết của Đảng thành những văn bản pháp quy hướng dẫn, tổ chức các lực lượng phòng chống tội phạm.
+B. Cụ thể hoá các nghị quyết của Đảng thành những văn bản pháp quy hướng dẫn, tổ chức các cơ quan chức năng tiến hành phòng, chống tội phạm.
+C. Cụ thể hoá các chỉ thị, nghị quyết của Đảng thành những văn bản pháp quy hướng dẫn các lực lượng đấu tranh phòng, chống tội phạm.
+D. Cụ thể hoá các chỉ thị, nghị quyết, quy định của Đảng thành những văn bản hướng dẫn, tổ chức, cá nhân phòng, chống tội phạm.
+000077: Trách nhiệm của cơ quan trong phòng, chống tội phạm?
+A. Xây dựng và tổ chức thực hiện các phương án ngăn ngừa tội phạm trong phạm vi cơ quan có hiệu quả.
+B. Xây dựng và tổ chức thực hiện các phương án phòng ngừa tội phạm trong phạm vi cơ quan có hiệu quả.
+C. Xây dựng và tổ chức các lực lượng thực hiện các phương án phòng ngừa tội phạm trong phạm vi cơ quan có hiệu quả. 
+D. Xây dựng và tổ chức các phương án phòng ngừa tội phạm trong phạm vi cơ quan có hiệu quả.
+000078: Các tổ chức xã hội, các tổ chức quần chúng tự quản có nhiệm vụ gì trong phòng, chống tội phạm?
+A. Huy động các hội viên tham gia các hoạt động phòng, chống tội phạm của Chính phủ trong phạm vi địa phương, nội bộ hiệp hội của mình.
+B. Trực tiếp huy động các hội viên tích cực tham gia phòng, chống tội phạm của Chính phủ trong địa phương, nội bộ hiệp hội của mình.
+C. Trực tiếp huy động các hội viên tham gia chương trình phòng, chống tội phạm của Chính phủ trong phạm vi địa phương, nội bộ hiệp hội của mình.
+D. Động viên các hội viên chủ động tham gia chương trình phòng, chống tội phạm của Chính phủ trong phạm vi nội bộ hiệp hội của mình.
+000079: Công an nhân dân có nhiệm vụ gì trong phòng, chống tội phạm?
+A. Trực tiếp tổ chức, triển khai các biện pháp phòng ngừa xã hội và tiến hành toàn diện hoạt động phòng ngừa nghiệp vụ, điều tra tội phạm.
+B. Tổ chức, triển khai các hoạt động phòng ngừa, ngăn chặn xã hội và tiến hành các hoạt động phòng ng nghiệp vụ, điều tra tội phạm.
+C. Trực tiếp triển khai các hoạt động phòng ngừa ngừa xã hội và tiến hành toàn diện hoạt động phòng ngừa nghiệp vụ, điều tra tội phạm.
+D. Trực tiếp tổ chức, triển khai các hoạt động phòng ngừa xã hội và tiến hành toàn diện hoạt động phòng ngừa điều tra tội phạm.
+000080: Trách nhiệm của Viện kiểm sát trong phòng, chống tội phạm?
+A. Kiểm sát việc tuân theo pháp luật đối với các hoạt động điều tra, xét xử, thi hành án, giam giữ, giáo dục, cải tạo phạm nhân, giữ quyền công tố.
+B. Kiểm sát việc tuân theo pháp luật đối với các hoạt động điều tra, xét xử, thi hành án, giam giữ, giáo dục, giữ quyền công tố.
+C. Kiểm sát việc thực hiện pháp luật đối với hoạt động điều tra, xét xử, thi hành án, giáo dục, cải tạo phạm nhân, giữ quyền công tố.
+D. Kiểm sát việc tuân thủ các hoạt động điều tra, xét xử, thi hành án, giam giữ, giáo dục, cải tạo phạm nhân, giữ quyền công tố.
+000081: Trách nhiệm của Tòa án các cấp trong phòng, chống tội phạm?
+A. Thông qua hoạt động xét xử các vụ án đảm bảo công minh, đúng pháp luật; phát hiện những vấn đề của tội phạm đề các ngành, các cấp kịp thời có biện pháp ngăn chặn, loại trừ.
+B. Thông qua hoạt động xét xử các vụ án đảm bảo công minh, đúng pháp luật; phát hiện tội phạm để Chính phủ, các ngành, các cấp kịp thời có biện pháp phòng, chống, loại trừ.
+C. Thông qua hoạt động xét xử các vụ án đảm bảo công minh, đúng pháp luật; phát hiện những nguyên nhân, điều kiện của tội phạm đề Chính phủ, các ngành, các cấp kịp thời có biện pháp ngăn chặn, loại trừ.
+D. Thông qua xét xử đảm bảo công minh, chính xác, đúng pháp luật; tìm ra những nguyên nhân, điều kiện của tội phạm đề Chính phủ, các ngành, các cấp kịp thời có biện pháp ngăn chặn, loại trừ.
+000082: Trách nhiệm của Bộ Tư pháp trong phòng, chống tội phạm?
+A. Chủ động xây dựng và hoàn thiện hệ thống pháp luật có liên quan đến công tác phòng chống tội phạm, khắc phục những sơ hở thiếu sót là nguyên nhân, điều kiện của tội phạm.
+B. Tham gia xây dựng và hoàn thiện hệ thống pháp luật có liên quan đến công tác đấu tranh, phòng chống tội phạm, khắc phục những sơ hở thiếu sót là nguyên nhân, điều kiện của tội phạm.
+C. Tham gia xây dựng và hoàn thiện các văn bản pháp luật có liên quan đến đấu tranh, phòng chống tội phạm, kịp thời khắc phục những sơ hở thiếu sót là nguyên nhân, điều kiện của tội phạm.
+D. Tham gia xây dựng và hoàn thiện hệ thống pháp luật trong hoạt động đấu tranh, phòng chống tội phạm, khắcphục những sơ hở thiếu sót là nguyên nhân, điều kiện của tội phạm. 
+000083: Trách nhiệm của công dân trong phòng, chống tội phạm?
+A. Thực hiện nghiêm quyền, nghĩa vụ của công dân đã được quy định trong Hiến pháp, chủ động tham gia hoạt động phòng ngừa tội phạm.
+B. Thực hiện tốt nghĩa vụ của công dân đã được quy định trong Hiến pháp, tích cực tham gia công tác phòng ngừa tội phạm.
+C. Thực hiện có hiệu quả các quyền, nghĩa vụ của công dân đã được quy định trong Hiến pháp, tích cực tham gia đấu tranh phòng ngừa tội phạm.
+D. Thực hiện tốt các quyền, nghĩa vụ của công dân đã được quy định trong Hiến pháp, tích cực tham gia hoạt động phòng ngừa tội phạm. 
+000084: Có mấy nguyên tắc tổ chức hoạt động phòng, chống tội phạm?
+A. Có 6 nguyên tắc.
+B. Có 5 nguyên tắc.
+C. Có 7 nguyên tắc.
+D. Có 4 nguyên tắc.
+000085: Nguyên tắc pháp chế trong phòng, chống tội phạm?
+A. Mọi họat động phòng ngừa tội phạm của các cơ quan nhà nước, tổ chức, các công dân phải phù hợp với pháp luật.
+B. Mọi họat động phòng ngừa tội phạm của các cơ quan nhà nước, tổ chức, các công dân phải hợp hiến và hợp pháp. 
+C. Mọi họat động đấu tranh phòng ngừa tội phạm của các cơ quan, tổ chức, các công dân phải phù hợp với hiến pháp.
+D. Họat động phòng ngừa tội phạm của các cơ quan chức năng, tổ chức xã hội, các công dân phải hợp hiến và hợp pháp. 
+000086: Nguyên tắc dân chủ xã hội chủ nghĩa trong phòng, chống tội phạm?
+A. Mọi cơ quan, tổ chức chính trị đều có thể tham gia công tác phòng ngừa tội phạm và nhà nước tạo mọi điều kiện cho các chủ thể tham gia hoạtt động phòng ngừa tội phạm.
+B. Mọi tổ chức, công dân đều có thể tham gia các hoạt động phòng ngừa tội phạm và nhà nước tạo mọi điều kiện cho các chủ thể tham gia đấu tranh phòng ngừa tội phạm.
+C. Mọi cơ quan, tổ chức, công dân đều có thể tham gia họat động phòng ngừa tội phạm và nhà nước tạo mọi điều kiện cho các chủ thể tham gia hoạt động phòng ngừa tội phạm.
+D. Mọi công dân đều có thể tham gia họat động phòng ngừa tội phạm và nhà nước tạo mọi điều kiện cho các tổ chức, cá nhân tham gia hoạt động phòng ngừa tội phạm
+000087: Nguyên tắc nhân đạo trong phòng, chống tội phạm?
+A. Các biện pháp phòng ngừa, ngăn chặn tội phạm không được hạ thấp danh dự con người mà phải nhằm khôi phục con người và tạo điều kiện để con người nhận thức ra lỗi lầm của mình.
+B. Các biện pháp phòng ngừa tội phạm tuyệt đối không được hạ thấp lòng tự trọng, nhân phẩm con người mà phải nhằm giáo dục con người.
+C. Các biện pháp phòng ngừa tội phạm không được hạ thấp danh dự mà phải cảm hóa, giáo dục con người và tạo điều kiện để con người phát triển.
+D. Các biện pháp phòng ngừa tội phạm không được hạ thấp danh dự nhân phẩm con người mà phải nhằm khôi phục con người và tạo điều kiện để con người phát triển.
+000088: Nội dung hoạt động phòng, chống tội phạm xâm phạm danh dự, nhân phẩm?
+A. Đổi mới và hoàn thiện thể chế, chính sách kinh tế, xã hội góp phần nâng cao chất lượng, hiệu quả phòng, chống tội phạm. ,
+B. Đổi mới và hoàn thiện hệ thống pháp luật và các chính sách kinh tế, xã hội góp phần bảo đảm an sinh xã hội nâng cao hiệu quả phòng, chống tội phạm.
+C. Đổi mới và hoàn thiện thể chế, chính sách kinh tế, xã hội góp phần bảo đảm an sinh xã hội, nâng cao hiệu quả phòng, chống tội phạm.
+D. Đổi mới và hoàn thiện thể chế, chính sách kinh tế, xã hội, văn hóa góp phần bảo đảm đời sống xã hội, nâng cao hiệu quả phòng, chống tội phạm.
+000089: Nội dung nâng cao chất lượng, hiệu quả phong trào toàn dân bảo vệ an ninh Tổ quốc?
+A. Thường xuyên đổi mới nội dung, hình thức, phương pháp tuyên truyền, nâng cao nhận thức, trách nhiệm của nhân dân về phòng, chống tội phạm.
+B. Thường xuyên đổi mới hình thức, phương pháp giáo dục nâng cao nhận thức, trách nhiệm cho nhân dân về nhiệm vụ phòng, chống tội phạm.
+C. Thường xuyên đổi mới phương pháp tuyên truyền, giáo dục nâng cao nhận thức trách nhiệm của nhân dân về phòng, chống tội phạm.
+D. Thường xuyên cải tiến hình thức, phương pháp tuyên truyền, giáo dục nâng cao nhận thức trách nhiệm của nhân dân về phòng, chống tội phạm.
+000090: Nội dung quản lý, giáo dục cải tạo và tái hòa nhập cộng đồng đối với người phạm tội, vi phạm pháp luật và đối tượng có nguy cơ phạm tội?
+A. Nâng cao chất lượng, hiệu quả công tác giam giữ, quản lý, giáo dục cải tạo các loại đối tượng.
+B. Nâng cao chất lượng, hiệu quả hoạt động giam giữ, quản lý, giáo dục cải tạo các loại đối tượng.
+C. Nâng cao hiệu quả công tác giam giữ, quản lý, giáo dục cải tạo các loại tội phạm.
+D. Nâng cao chất lượng, hiệu quả công tác quản lý, giáo dục cải tạo các loại tội phạm.
+000091: Nội dung đẩy mạnh hoạt động phòng ngừa nghiệp vụ?
+A. Nâng cao chất lượng, hiệu quả thực hiện các nội dung công tác nghiệp vụ, đổi mới phương pháp công tác nắm tình hình, thống kê tội phạm.
+B. Nâng cao chất lượng, hiệu quả thực hiện các biện pháp công tác nghiệp vụ, đổi mới phương pháp công tác nắm tình hình, thống kê tội phạm.
+C. Nâng cao hiệu quả thực hiện các biện pháp công tác nghiệp vụ, đổi mới nội dung công tác nắm tình hình, thống kê tội phạm.
+D. Nâng cao chất lượng, hiệu quả thực hiện các biện pháp công tác nghiệp vụ, đẩy mạnh công tác nắm tình hình, thống kê tội phạm.
+000092: Nội dung tổ chức tiến hành các hoạt động phát hiện, điều tra, xử lý tội phạm?
+A. Xây dựng, triển khai các chương trình, kế hoạch chuyên đề đấu tranh phòng, chống với các loại tội phạm nổi lên ở từng giai đoạn.
+B. Xây dựng, triển khai các nội dung chương trình, kế hoạch chuyên đề đấu tranh với các loại tội phạm nổi lên ở từng giai đoạn.
+C. Xây dựng, triển khai các chương trình, kế hoạch chuyên đề đấu tranh với các loại tội phạm nổi lên ở từng giai đoạn. 
+D. Xây dựng, triển khai các kế hoạch chuyên đề đấu tranh với các loại tội phạm nguy hiểm nổi lên ở từng giai đoạn.
+000093: Biện pháp phòng ngừa chung được hiểu như thế nào?
+A. Là tổng hợp tất cả các biện pháp quản lý về chính trị, kinh tế, văn hoá, pháp luật, giáo dục. 
+B. Là tổng hợp tất cả các biện pháp về chính trị, kinh tế, văn hoá, ngoại giao, pháp luật, giáo dục. 
+C. Là tổng hợp những vấn đề về chính trị, kinh tế, văn hoá, ngoại giao, pháp luật, giáo dục.
+D. Là tổng hợp tất cả các biện pháp về chính trị, kinh tế, văn hoá, pháp luật, giáo dục.
+000094: Biện pháp phòng, chống riêng được hiểu như thế nào?
+A. Là việc áp dụng các biện pháp mang tính đặc trưng, chuyên môn của từng ngành, từng lực lượng, trong đó có hoạt động của cơ quan công an đóng vai trò nòng cốt, xung kích.
+B. Là việc áp dụng các biện pháp mang tính đặc trưng, chuyên môn của từng ngành, từng lực lượng, trong đó có hoạt động của cơ quan công an, bộ đội biên phòng đóng vai trò nòng cốt, xung kích.
+C. Là việc vận dụng dụng các hình thức mang tính đặc trưng, chuyên môn của từng ngành, từng lực lượng, trong đó có hoạt động của cơ quan công an đóng vai trò nòng cốt, xung kích.
+D. Là việc áp dụng các phương pháp mang tính đặc trưng, chuyên môn của từng ngành, từng lực lượng, trong đó có hoạt động của cơ quan công an, cảnh sát biển đóng vai trò nòng cốt, xung kích.
+000095: Có mấy biện pháp phòng, chống tội phạm?
+A. Có 6 biện pháp.
+B. Có 4 biện pháp.
+C. Có 5 biện pháp.
+D. Có 6 biện pháp.
+000096: Theo nội dung tác động của phòng ngừa tội phạm có mấy biện pháp?
+A. Biện pháp kinh tế, biện pháp giáo dục, biện pháp tổ chức, biện pháp thông tin, biện pháp pháp luật.
+B. Biện pháp kinh tế, biện pháp giáo dục, tuyên truyền, biện pháp tổ chức, biện pháp pháp luật.
+C. Biện pháp kinh tế, biện pháp giáo dục, biện pháp tổ chức, biện pháp pháp luật.
+D. Biện pháp chính trị, biện pháp kinh tế, biện pháp giáo dục, biện pháp tổ chức, biện pháp pháp luật.
+000097: Theo phạm vi, quy mô tác động của các biện pháp phòng chống tội phạm?
+A. Có các biện pháp trong nhiều tỉnh, nhiều thành phố, trên phạm vi cả quốc gia.
+B. Có các biện pháp trong một huyện, một tỉnh, một thành phố và trên phạm vi cả quốc gia
+C. Có các biện pháp trong nhiều tỉnh, thành phố, trong một khu vực vùng và trên phạm vi cả quốc gia.
+D. Có các biện pháp trong một tỉnh, một thành phố, trên phạm vi cả quốc gia.
+000098: Trách nhiệm của nhà trường trong phòng chống tội phạm?
+A. Xây dựng nhà trường văn hóa, văn minh, trong sạch, lành mạnh không có các hiện tượng tiêu cực và các tệ nạn xã hội.
+B. Xây dựng nhà trường có môi trường văn hóa trong sạch, lành mạnh không có các hiện tượng tiêu cực và các tệ nạn xã hội.
+C. Xây dựng nhà trường trong sạch, lành mạnh không có các hiện tượng tiêu cực, các tội phạm và các tệ nạn xã hội. 
+D. Xây dựng nhà trường văn minh, lành mạnh không có các hiện tượng tiêu cực và các tệ nạn xã hội.
+000099: Nghị quyết số 36-NQ/TW ngày 01/7/2014 của Bộ Chính trị về đẩy mạnh ứng dụng, phát triển công nghệ thông tin, đáp ứng yêu cầu phát triển bền vững và hội nhập quốc tế đã chỉ rõ những vấn đề gì?
+A. Phải gắn kết chặt chẽ việc ứng dụng, phát triển công nghệ thông tin phải đi đôi với bảo đảm an toàn, an ninh và bảo mật hệ thống thông tin và cơ sở dữ liệu quốc gia".
+B. Phải gắn kết chặt chẽ việc ứng dụng, phát triển khoa học công nghệ phải đi đôi với bảo đảm an toàn, an ninh".
+C. Phải gắn kết chặt chẽ việc ứng dụng các thành tựu khoa học phải bảo đảm an toàn, an ninh và bảo mật hệ thống thông tin và cơ sở dữ liệu quốc gia".
+D. Phát triển công nghệ thông tin phải đi đôi với bảo đảm an toàn, an ninh hệ thống thông tin và cơ sở dữ liệu quốc gia".
+000100: An toàn thông tin được hiểu như thế nào?
+A. An toàn thông tin là an toàn kỹ thuật cho các hoạt động của các cơ sở hạ tầng thông tin, trong đó bao gồm an toàn phần cứng và phần mềm theo các tiêu chuẩn kỹ thuật.
+B. An toàn thông tin là an toàn kỹ thuật cho các hoạt động của các cơ sở hạ tầng thông tin, trong đó bao gồm phần mềm theo các tiêu chuẩn kỹ thuật do Nhà nước ban hành.
+C. An toàn thông tin là an toàn kỹ thuật cho các hoạt động của các cơ sở hạ tầng thông tin, trong đó bao gồm an toàn phần cứng và tiêu chuẩn kỹ thuật do Nhà nước ban hành.
+D. An toàn thông tin là an toàn kỹ thuật cho các hoạt động của các cơ sở hạ tầng thông tin, trong đó bao gồm an toàn phần cứng và phần mềm theo các tiêu chuẩn kỹ thuật do Nhà nước ban hành.
+`;
+
+        const de2_answers = `
+1. D
+2. B
+3. A
+4. B
+5. D
+6. B
+7. D
+8. D
+9. A
+10. B
+11. C
+12. D
+13. A
+14. B
+15. C
+16. D
+17. B
+18. C
+19. C
+20. B
+21. C
+22. D
+23. A
+24. B
+25. C
+26. D
+27. A
+28. B
+29. C
+30. A
+31. D
+32. C
+33. A
+34. D
+35. B
+36. A
+37. C
+38. B
+39. A
+40. B
+41. C
+42. D
+43. A
+44. B
+45. C
+46. D
+47. A
+48. B
+49. C
+50. D
+51. A
+52. B
+53. C
+54. D
+55. A
+56. B
+57. C
+58. D
+59. A
+60. B
+61. C
+62. D
+63. A
+64. B
+65. C
+66. A
+67. D
+68. C
+69. C
+70. B
+71.	D
+72.	A
+73.	B
+74.	C
+75.	D
+76.	A
+77.	B
+78.	C
+79.	D
+80.	A
+81.	C
+82.	B
+83.	D
+84.	A
+85.	B
+86.	C
+87.	D
+88.	C
+89.	D
+90.	A
+91.	B
+92.	C
+93.	D
+94.	A
+95.	B
+96.	C
+97.	D
+98.	B
+99.	A
+100. D
+`;
+        // Đề 3: 100 câu hỏi mới
+         const de3_questions = `
+000001: Đội hình trung đội có các loại nào sau đây?
+A. 1 hàng dọc, 2 hàng dọc, 1 hàng ngang, ng, 2 hàng ngang.
+B. 1 hàng dọc, 1 hàng ngang.
+C. 2 hàng dọc, 2 hàng ngang.
+D. 1 hàng dọc, 2 hàng dọc, 3 hàng dọc, 1 hàng ngang, 2 hàng ngang, 3 hàng ngang
+000002: Vị trí chỉ huy trung đội trưởng khi hành tiến?
+A. Khi chỉ huy trung đội hành tiến, trung đội trưởng đi ở phía trước đội hình cách 3 đến 5 bước.
+B. Khi chỉ huy trung đội hành tiến, trung đội trưởng đi ở bên phải đội hình ngang với tiểu đội 1, cách 3 đến 5 bước. 
+C. Khi chỉ huy trung đội hành tiến, trung đội trưởng đi ở bên trái đội hình ngang với tiểu đội 1, cách 3 đến 5 bước.
+D. Khi chỉ huy trung đội hành tiến, trung đội trưởng đi ở phía sau đội hình, cách 3 đến 5 bước.
+000003: Vị trí của trung đội trưởng khi chỉnh đốn hàng ngũ?
+A. Trung đội trưởng ở bên phải đội hình của trung đội cách 3-5 bước.
+B. Trung đội trưởng ở bên trái đội hình của trung đội cách 3-5 bước.
+C. Trung đội trưởng ở chính giữa đội hình của trung đội cách 3-5 bước.
+D. Trung đội trưởng ở bên phải (hoặc bên trái) đội hình của tiểu đội cách 3-5 bước.
+000004: Khẩu lệnh nào đúng khi tập hợp đội hình trung đội một hàng ngang?
+A. Trung đội tập hợp một hàng ngang.
+B. Trung đội thành 1 hàng ngang tập hợp.
+C. Trung đội một hàng ngang tập hợp.
+D. Trung đội 1 một hàng ngang tập hợp
+000005: Đội hình trung đội 1 hàng ngang vị trí chỉ huy tại chỗ của trung đội trưởng chính giữa đội hình và cách hàng là bao nhiêu bước?
+A. 3 đến 5 bước.
+B. 5 đến 8 bước.
+C. 3 đến 4 bước.
+D. 4 đến 6 bước.
+000006: Đội hình cơ bản của trung đội một hàng ngang gồm mấy bước khi tập hợp? .
+A. 2 bước.
+B. 4 bước.
+C. 3 bước.
+D. 5 bước
+000007: Khâu lệnh nào đúng khi tập hợp đội hình trung đội hai hàng ngang?
+A. Trung đội tập hợp hai hàng ngang.
+B. Trung đội hai hàng ngang tập hợp.
+C. Trung đội thành 2 hàng ngang tập hợp.
+D. Trung đội 1 hai hàng ngang tập hợp.
+000008: Đội hình cơ bản của trung đội hai hàng ngang gồm mấy bước khi tập hợp?
+A. 2 bước
+B. 4 bước
+C. 3 bước
+D. 5 bước
+000009: Giãn cách của từng người trong đội hình trung đội một hàng ngang là bao nhiêu?
+A. 20 cm 
+B. 50 cm
+C. 60 cm
+D. 70 cm
+000010: Có mấy cách điểm số đối với đội hình trung đội một hàng ngang?
+A. 2 cách.
+B. 3 cách.
+C. 4 cách.
+D. 5 cách.
+000011: Đội hình cơ bản của trung đội ba hàng ngang gồm mấy bước khi tập hợp?
+A. 2 bước
+B. 4 bước
+C. 3 bước
+D. 5 bước
+000012: Khẩu lệnh nào đúng khi tập hợp đội hình trung đội ba hàng ngang?
+A. Trung đội tập hợp 3 hàng ngang.
+B. Trung đội ba hàng ngang tập hợp.
+C. Trung đội thành 3 hàng ngang tập hợp.
+D. Trung đội 1 ba hàng ngang tập hợp.
+000013: Khi điểm số ở đội hình trung đội 3 hàng ngang thì tiểu đội nào điểm số ?
+A. Tiểu đội 1.
+B. Tiểu đội 2.
+C. Tiểu đội 3.
+D. Cả 3 tiểu đội.
+000014: Đội hình cơ bản của trung đội một hàng dọc gồm mấy bước khi tập hợp?
+A. 1 bước
+B. 2 bước
+C. 3 bước
+D. 4 bước
+000015: Khẩu lệnh nào đúng khi tập hợp đội hình trung đội ba hàng dọc?
+A. Trung đội tập hợp 1 hàng dọc.
+B. Trung đội một hàng dọc tập hợp.
+C. Trung đội thành 3 hàng dọc tập hợp.
+D. Trung đội 1 một hàng dọc tập hợp.
+000016: Đội hình cơ bản của trung đội hai hàng dọc gồm mấy bước khi tập hợp?
+A. 2 bước 
+B. 4 bước
+C. 5 bước
+D. 3 bước
+000017: Đội hình cơ bản của trung đội ba hàng dọc gồm mấy bước khi tập hợp?
+A. 2 bước
+B. 3 bước
+C. 4 bước
+D. 5 bước
+000018: Khi điểm số ở đội hình trung đội 3 hàng dọc thì tiểu đội nào điểm số?
+A. Tiều đội 1.
+B. Tiểu đội 2.
+C. Tiểu đội 3.
+D. Cả 3 tiểu đội.
+000019: Khi nghe khẩu lệnh “Tiến (lùi) X bước... Bước” hành động nào sau đây là đúng?
+A. Chân thuận bước trước.
+B. Chân phải bước trước, đủ số bước thì dừng lại.
+C. Chân trái bước trước, đủ số bước thì dừng lại.
+D. Bước theo quy định của người chỉ huy.
+000020: Khi tiến, lùi, qua phải, qua trái. Dứt động lệnh “Bước” tiểu đội phải làm gì?
+A. Toàn tiểu đội tiến (lùi) hoặc qua phải (trái). Đủ số bước thì dừng lại.
+B. Toàn tiều đội đồng loạt tiến (lùi) hoặc qua phải (trái). Đủ số bước thì dừng lại.
+C. Toàn tiểu đội về tư thế đứng nghiêm rồi tiến (lùi) hoặc qua phải (trái). Đủ số bước thì dừng lại.
+D. Toàn tiểu đội tiến (lùi) hoặc qua phải (trái). Khi có khẩu lệnh "Thôi" thì dừng lại.
+000021: Khi tiến (lùi), qua phải (trái). Đũ số bước quy định, những hành động nào sau đây của tiểu đội là đúng?
+A. Nhanh chóng dồn hàng, đặt nhẹ súng xuống thành tư thế đứng nghiêm.
+B. Nhanh chóng gióng hàng, đặt nhẹ súng xuống thành tư thế đứng nghiêm.
+C. Đứng lại, dồn, gióng hàng, đặt nhẹ súng xuống thành tư thế đứng nghiêm.
+D. Đứng lại, dồn, gióng hàng, đặt nhẹ súng xuống, sẵn sàng chờ lệnh chỉ huy.
+000022: Khi giãn đội hình hàng ngang và hàng dọc. Sau khi đến vị trí mới hành động của các thành viên trong tiểu đội là gì?
+A. Người cuối cùng hô “Xong” để mọi người gióng hàng chờ lệnh “THÔI” của tiểu đội trường.
+B. Người cuối cùng hô “Xong” để mọi người chờ lệnh “THÔI” của tiểu đội trưởng rồi về tư thế nghỉ. 
+C. Người cuối cùng hô “Xong” để mọi người đứng nghiêm chờ lệnh “THÔI” của tiểu đội trưởng rồi về tư thế nghỉ
+D. Người cuối cùng hô “Xong” để mọi người quay về hướng cũ chờ lệnh "THÔI” của tiểu đội trưởng.
+00023: Khi thu đội hình tiểu đội hàng ngang. dứt động lệnh “THẲNG” các thành viên trong tiểu đội làm gì?
+A. Người làm chuẩn đứng nghiêm, còn mọi người xách súng và quay về bên phải (trái) đi đều về vị trí cũ, quay về hướng ban đầu, gióng hàng, chờ lệnh “THÔI” của tiểu đội trưởng.
+B. Người làm chuẩn đứng nghiêm, còn mọi người xách súng và quay về bên phải (trái) đi đều về vị trí cũ, gióng hàng, chờ lệnh “THÔI” của tiểu đội trưởng rồi quay về hướng ban đầu.
+C. Người làm chuẩn đứng nghiêm, còn mọi người xách súng và quay về bên phải (trái) đi đều về vị trí cũ, khi có lệnh “THÔI” của tiểu đội trường thì dưng lại, quay về hướng cũ, gióng hàng rồi về tư thế nghi.
+D. Người làm chuẩn đứng nghiêm, còn mọi người xách súng và quay về bên phải (trái) đi đều về vị trí cũ, chờ lệnh “THÔI” của tiểu đội trưởng.
+000024: Khi thu đội hình tiểu đội hàng dọc khẩu lệnh của tiểu đội trưởng là gì?
+A. Về vị trí... “BƯỚC”.
+B. Về vị trí, đi đều... “BƯỚC”.
+C. Về vị trí, nhìn trước... “THẲNG”.
+D. Về vị trí cũ, nhìn trước... “THẲNG”.
+000025: Khi thu đội hình tiểu đội hàng ngang khẩu lệnh cua tiểu đội trưởng là gì?
+A. Về vị trí, đi đều... “BƯỚC”.
+B. Về vị trí cũ, đi đều... “BƯỚC”.
+C. Về vị trí cũ, nhìn bên phải (trái)... "THẲNG”.
+D. Về vị trí, nhìn bên phải (trái)... “THẲNG”.
+000026: Trước khi giãn đội hình. Tiểu đội phải làm gì?
+A. Tập hợp.
+B. Điểm số.
+C. Chỉnh đốn hàng ngũ.
+D. Cả ba bước trên.
+000027: Khi thu, giãn đội hình tiểu đội. Nếu có súng phải thực hiện động tác nào sau đây trước khi cơ động?
+A. Xách súng.
+B. Mang súng.
+C. Treo súng.
+D. Đeo súng.
+000028: Khi thu, giãn đội hình tiểu đội. Nếu có súng khi tới vị trí mới (cũ) súng ở tư thế nào?
+A. Xách súng.
+B. Mang súng.
+C. Giữ súng.
+D. Đeo súng.
+000029: Khi nhận lệnh “VỀ VỊ TRÍ” phải thực hiện động tác gì trước khi cơ động về vị trí?
+A. Trả lời “RÕ".
+B. Thực hiện động tác chào.
+C. Thực hiện động tác nghỉ.
+D. Thực hiện động tác quay đằng sau.
+000030: Khi thu, giãn đội hình. Tiểu đội đã về vị trí, tiểu đội trưởng phải ra khẩu lệnh nào?
+A. “ĐỨNG LẠI".
+B. "NGHIÊM”.
+C. “THÔI”.
+D. "NGHỈ".
+000031: Bản đồ địa hình trong đời sống xã hội có ý nghĩa gì?
+A. Có ý nghĩa trong hoạt động kinh tế, văn hoá - xã hội.
+B. Có ý nghĩa trong hoạt động chính trị, xã hội, du lịch.
+C. Có ý nghĩa trong hoạt động kinh tế và quân sự, chính trị.
+D. Giải quyết các vấn đề khoa học và thực tiễn, những vấn đề có liên quan đến việc nghiên cứu địa hình.
+000032: Tỷ lệ bản đồ là gì?
+A. Tỷ số giữa diện tích trên bản đồ với diện tích ngoài thực địa.
+B. Tỷ số giữa độ dài trên bản đồ với diện tích ngoài thực địa.
+C. Tỷ số giữa diện tích trên bản đồ với độ dài ngoài thực địa.
+D. Là mức độ thu nhỏ chiều dài nằm ngang của các đường trên thực địa khi biểu thị chúng lên bản đồ.
+000033: Tỷ lệ bản đồ được biểu diễn ở dạng nào? 
+A. Ở dạng phân số, tử số chỉ độ dài đo được trên bản đồ, mẫu số chỉ độ dài tương ứng trên thực địa.
+B. Ở dạng phân số, chỉ độ dài trên bản đồ tương ứng với độ dài trên thực địa.
+C. Ở dạng phân số, chỉ 1cm trên bản đồ tương ứng với độ dài trên thực địa.
+D. Ở dạng phân số, chỉ mối quan hệ các số đo trên bản đồ với ngoài thực địa.
+000034: Có mấy dạng biểu diễn tỷ lệ bản đồ?
+A. Có một dạng.
+B. Có hai dạng.
+C. Có ba dạng.
+D. Có bốn dạng.
+000035: Tỷ lệ thước trên bản đồ có tác dụng gì?
+A. Giúp cho đo đạc trên bản đồ được chính xác.
+B. Giúp cho tính toán độ dài trên bản đồ.
+C. Giúp cho tính toán trên bản đồ được thuận tiện.
+D. Giúp cho đo đạc và tính toán thuận tiện.
+000036: Phép chiếu đồ là gì?
+A. Phép chiếu bản đồ là phép chiếu hình kinh tuyến, vĩ tuyến từ mặt Elipxoit lên mặt phẳng giấy bằng phương pháp toán học.
+B. Phép chiếu bản đồ là phép chiếu hình kinh tuyến từ mặt Elipxoit lên mặt phẳng giấy bằng phương pháp toán học. 
+C. Phép chiếu bản đồ là phép chiếu hình vĩ tuyến từ mặt Elipxoit lên mặt phẳng giấy bằng phương pháp toán học.
+D. Cả 3 phương án trên.
+000037: Có mấy phương pháp chiếu đồ?
+A. 5 phương pháp.
+B. 4 phương pháp.
+C. 3 phương pháp.
+D. 2 phương pháp.
+000038: Bản đồ địa hình có tỷ lệ 1:50.000 dùng cho cấp chỉ huy tham mưu nào?
+A. Cấp chiến thuật.
+B. Cấp chiến lược.
+C. Cấp chiến dịch.
+D. Cả 3 phương án trên.
+000039: Cấp chiến dịch sử dụng bản đồ địa hình có tỷ lệ như thế nào?
+A. Có tỷ lệ từ 1:50.000 đến 1:500.000.
+B. Có tỷ lệ từ 1:25.000 đến 1:250.000.
+C. Có tỷ lệ từ 1:100.000 đến 1:500.000.
+D. Có tỷ lệ từ 1:100.000 đến 1:250.000.
+000040: Cấp chiến lược sử dụng bản đồ địa hình có tỷ lệ như thế nào?
+A. Có tỷ lệ từ 1:25.000 đến 1:250.000.
+B. Có tỉ lệ 1:500.000-1:1.000.000
+C. Có tỷ lệ từ 1:100.000 đến 1:500.000.
+D. Có tỷ lệ từ 1:100.000 đến 1:250.000
+000041: Khung bản đồ có mấy loại đường?
+A. Có hai loại đường.
+B. Có bốn loại đường.
+C. Có ba loại đường.
+D. Có năm loại đường
+000042: Đường trong cùng của khung bản đồ có ý nghĩa gì?
+A. Có tác dụng trang trí diện tích của mảnh bản đồ.
+B. Có tác dụng chia kinh và vĩ độ chẫn đến phút.
+C. Có tác dụng chỉ giới hạn diện tích một khu vực.
+D. Có tác dụng là giới hạn trực tiếp của khu vực có nội dung bản đồ.
+000043: Khung bắc của bản đồ địa hình ghi chú các nội dung gì?
+A. Số hiệu, tên mảnh bản đồ, vị trí địa dư, thước điều chỉnh góc lệch, độ mật.
+B. Ký hiệu, tên mảnh bản đồ, thước điều chỉnh góc lệch, độ mật.
+C. Tên mảnh bản đồ, giản độ góc lệch, vị trí địa dư, độ mật.
+D. Ghi tên bản đồ, số hiệu mảnh bản đồ, vị trí địa dư, đường ranh giới hành chính vẽ nháp, thước điều chỉnh góc lệch, độ mật.
+000044: Một trong những nội dung ở khung nam của bản đồ địa hình ghi chú các nội dung gì?
+A. Ghi tên, ký hiệu của mảnh bản đồ, thước điều chỉnh góc lệch.
+B. Ghi tên, số hiệu của mảnh bản đồ, thước điều chỉnh góc lệch.
+C. Góc lệch từ, sơ đồ địa giới, bảng chắp.
+D. Tỷ lệ chữ, thước đo độ dốc, lược đồ bảng chắp.
+000045: Giới hạn kinh và vĩ tuyến trên khung bản đồ được ghi ở đâu?
+A. Ghi ở khung phía Tây và Nam.
+B. Ghi ở khung phía Tây và Bắc.
+C. Ghi ở khung phía Đông và Nam.
+D. Ghi ở bốn góc khung.
+000046: Lãnh thổ đất liền Việt Nam nằm trong mấy dải chiếu đồ?
+A. 2 dải chiếu đồ.
+B. 4 dải chiếu đồ.
+C. 3 dải chiếu đồ.
+D. 5 dải chiếu đồ.
+000047: Bản đồ tỷ lệ 1:1.000.000, Hà Nội nằm trong mảnh có ký hiệu nào?
+A. Ký hiệu E –48.
+B. Ký hiệu E –49.
+C. Ký hiệu F – 48.
+D. Ký hiệu F –49.
+000048: Chia mảnh bản đồ tỉ lệ 1:1.000.000 thành 144 ô nhỏ, một ô là khuôn khổ mảnh bản đồ tỉ lệ bao nhiêu?
+A. 1:200.000.
+B. 1:100.000.
+C. 1:50.000.
+D. 1:25.000.
+000049: Chia mảnh bản đồ tỉ lệ 1: 100.000 thành 4 ô nhỏ một ô là khuôn khổ mảnh bản đồ tỉ lệ bao nhiêu?
+A. 1:200.000.
+B. 1:100.000.
+C. 1:50.000.
+D. 1:25.000 .
+000050: Chia mảnh bản đồ tỉ lệ 1: 50.000 thành 4 ô nhỏ một ô là khuôn khổ mảnh bản đồ tỉ lệ bao nhiêu?
+A. 1:200.000.
+B. 1:100.000.
+C. 1:50.000 
+D. 1:25.000.
+000051: Bản đồ tỷ lệ 1:100.000 có kinh và vĩ độ bao nhiêu phút?
+A. Kinh độ 20', vĩ độ 30'.
+B. Kinh độ 30', vĩ độ 20'.
+C. Kinh độ 30', vĩ độ 30'.
+D. Kinh độ 20', vĩ độ 15'.
+000052: Bản đồ tỷ lệ 1:25.000 có kinh và vĩ độ bao nhiêu phút?
+A. Kinh độ 20', vĩ độ 20'. 
+B. Kinh độ 15', vĩ độ 10'.
+C. Kinh độ 20', vĩ độ 15'.
+D. Kinh độ 7'30", vĩ độ 5'.
+000053: Bản đồ tỷ lệ 1:25.000 thì cạnh của 1 ô vuông dài bao nhiêu cm?
+A.1 cm.
+B. 2 cm.
+C. 4 cm.
+D. 8 cm.
+000054: Bản đồ tỷ lệ 1:25.000 thì 1 cm đo được trên bản đồ tương ứng ngoài thực địa bao nhiêu mét?
+A. 25 m
+B. 250 m.
+C. 2.500 m.
+D. 25.000 m.
+000055: Bản đồ tỷ lệ 1:50.000 thì cạnh của 1 ô vuông dài bao nhiêu cm?
+A.1 cm.
+B. 2 cm.
+C. 4 cm.
+D. 8 cm.
+000056: Bản đồ tỷ lệ 1:50.000 thì 1 cm đo được trên bản đồ tương ứng ngoài thực địa bao nhiêu mét?
+A. 150 m.
+B. 200 m.
+C. Khoảng 500 m.
+D. 1.000 m.
+000057: Đường bình độ là gì?
+A. Là đường cong khép kín.
+B. Là một đường thẳng.
+C. Là một đường ngang.
+D. Cả 3 phương án trên.
+000058: Hướng của kí hiệu trên bản đồ gồm mấy loại?
+A. Một loại.
+B. Hai loại.
+C. Ba loại.
+D. Bốn loại.
+000059: Có mấy loại ký hiệu trên bản đồ?
+A. 5 loại.
+B. 6 loại.
+C. 7 loại.
+D. 8 loại.
+000060: Trên bản đồ có mấy mầu sắc cơ bản?
+A. 1 loại.
+B. 2 loại.
+C. 3 loại.
+D. 4 loại.
+000061: Một trong những nguyên tắc chắp bản đồ là gì?
+A. Mảnh dưới đè mảnh trên, mành trái đè mảnh phải.
+B. Mảnh dưới đè mảnh trên, mảnh phải đề mảnh trái.
+C. Mành trên đè mảnh dưới, mành phải đè mảnh trái.
+D. Mảnh trên đè mảnh dưới, mảnh trái đè mảnh phải.
+000062: Một trong những nội dung của giữ gìn bảo quản bản đồ là gì?
+A. Phải đánh dấu vào các ký hiệu khi cần thiết.
+B. Khi gấp phải miết mạnh để tạo thành nếp.
+C. Không viết, vẽ tuỳ tiện lên bản đồ.
+D. Không được cho người khác mượn khi sử dụng bản đồ.
+000063: Có mấy cách xác định toạ độ?
+A. 2 cách.
+B. 3 cách.
+C. 4 cách.
+D. 5 cách.
+000064: Toạ độ chính xác gồm bao nhiêu số?
+A. 6 số.
+B. 8 số.
+C. 10 số.
+D. 12 số.
+000065: Định hướng bản đồ có mấy phương pháp cơ bản?
+A. 2 phương pháp.
+B. 3 phương pháp.
+C. 4 phương pháp.
+D. 5 phương pháp.
+000066: Khi đối chiếu bản đồ với thực địa thường vận dụng mấy phương pháp?
+A. 2 phương pháp.
+B. 3 phương pháp.
+C. 4 phương pháp.
+D. 5 phương pháp.
+000067: Thứ tự tiến hành phương pháp giao hội ở một điểm khi đối chiếu bản đồ với thực địa như thế nào?
+A. Định hướng bản đồ, đặt thước ngắm tới địa vật, kẻ đường hướng lên phía trước.
+B. Định hướng bản đồ, đặt thước ngắm tới địa vật, kẻ đường hướng về phía sau.
+C. Định hướng bản đồ, xác định điểm đứng lên bản đồ, đặt cạnh thước từ điểm đứng ngắm tới địa vật, kẻ đường phương hướng lên phía trước.
+D. Định hướng bản đồ, xác định điểm đứng lên bản đồ, đặt cạnh thước từ điểm đứng ngắm tới địa vật, kẻ đường hướng về phía sau.
+000068: Khái niệm vũ khí công nghệ cao?
+A. Là vũ khí thông thường được thiết kế, chế tạo dựa trên những thành tựu của cuộc cách mạng khoa học và công nghệ hiện đại, có tính năng kỹ, chiến thuật cao.
+B. Là vũ khí hạt nhân được nghiên cứu, thiết kế, chế tạo do khoa học kỹ thuật và công nghệ phát triển hiện đại, có tính năng kỹ, chiến thuật cao.
+C. Là vũ khí được nghiên cứu, thiết kế, chế tạo dựa trên những thành tựu của cuộc cách mạng khoa học kỹ thuật và công nghệ hiện đại, có sự nhảy vọt về chất lượng và tính năng kỹ chiến thuật.
+D. Vũ khí công nghệ cao (Vũ khi thông minh, vũ khi tỉnh khôn) là vũ khí được nghiên cứu, thiết kế, chế tạo dựa trên những thành tựu của cuộc cách mạng khoa học và công nghệ hiện đại, có sự nhảy vọt về chất lượng và tỉnh năng kĩ thuật, chiến thuật.
+000069: Đặc điểm nổi bật của vũ khí công nghệ cao là gì? 
+A. Có tính năng kỹ thuật vượt trội hơn hẳn vũ khí thông thường về tầm bắt, uy lực sát thương lớn, độ chính xác cao.
+B. Hiệu suất của vũ khí, phương tiện tăng gấp nhiều lần so với vũ khí, phương tiện thông thường.
+C. Có hiệu suất vũ khí, phương tiện tăng gấp nhiều lần so với vũ khí thông thường.
+D. Có khả năng tự động hóa cao, hàm lượng tri thức lớn, tính cạnh tranh cao, được nâng cấp liên tục.
+000070: Có mấy thủ đoạn đánh phá và khả năng sử dụng vũ khí công nghệ cao của địch trong chiến tranh?
+A. 2 thủ đoạn.
+B. 3 thủ đoạn.
+C. 4 thủ đoạn.
+D. 5 thủ đoạn.
+000071: Nếu có chiến tranh xẩy ra trên nước ta, có thể xuất phát từ nhiều hướng, là những hướng nào?
+A. Trên bộ, trên không, từ biển vào, có thể diễn ra ở cùng 1 lúc ở chính diện và trong chiều sâu phạm vi toàn quốc.
+B. Trên vùng biên giới, hải đảo, đất liền, có thể diễn ra hàng loạt cùng 1 lúc ở các vùng, miền của toàn quốc.
+C. Trên không, trên biển; từ các vùng biên giới, có thể diễn ra theo chiều rộng và chiều sâu trên phạm vi toàn quốc.
+D. Trên cùng 1 lúc theo hướng biên giới, hải đảo, trên không, trên biển vào, có thể diễn ra nhanh chóng trên phạm vi toàn quốc.
+000072: Từ những khảo sát thực tế, rút ra vũ khí công nghệ cao có mấy điểm mạnh chủ yếu?
+A. 2 điểm mạnh.
+B. 3 điểm mạnh.
+C. 4 điểm mạnh.
+D. 5 điểm mạnh.
+000073: Từ những khảo sát thực tế, rút ra vũ khí công nghệ cao có mấy điểm yếu cơ bản?
+A. 3 điểm yếu.
+B. 4 điểm yếu.
+C. 5 điểm yếu.
+D. 6 điểm yếu.
+000074: Trong tương lai (nếu chiến tranh xây ra) đối với đất nước ta, địch sẽ sử dụng phương thức tiến công hỏa lực bằng loại vũ khí nào chủ yếu?
+A. Vũ khí thông thường.
+B. Vũ khí hạt nhân. 
+C. Vũ khí công nghệ cao.
+D. Vũ khí chiến lược.
+000075: Trong tiến công hỏa lực bằng vũ khí công nghệ cao là phương thức tiến hành chiến tranh kiểu nào của địch?
+A. Kiều cũ đồng thời là biện pháp kỹ thuật của địch.
+B. Kiểu mới đồng thời là biện pháp tác chiến của địch. 
+C. Kiểu hiện đại đồng thời là biện pháp linh hoạt của địch.
+D. Kiểu cũ và mới đồng thời là biện pháp chiến thuật của địch.
+000076: Trong chiến tranh xâm lược Việt Nam, chủ nghĩa đế quốc đã khai thác các thành tựu khoa học công nghệ mới nhất để chế tạo các loại vũ khí hiện đại nào?
+A. Công nghệ laze, công nghệ sóng điện tử, công nghệ gây nhiễu.
+B. Công nghệ rô bốt, công nghệ chùm ion, công nghệ laze.
+C. Công nghệ hồng ngoại, công nghệ nhìn đêm, công nghệ gây nhiễu.
+D. Công nghệ thông tin, công nghệ điện tử, công nghệ sinh học.
+000077: Trong chiến tranh vùng vịnh, ngày 17/1/1991 Mỹ đánh trúng bao nhiêu phầm trăm (%) mục tiêu của I Rắc?
+A. 10%.
+B. 20%.
+C. 30%.
+D. 40%.
+000078: Trong chiến tranh I rắc lần 2 (2003) Mỹ và liên quân đã tấn công bao nhiêu ngày đêm bằng vũ khícông nghệ cao?
+A. 25 ngày đêm.
+B. 27 ngày đêm.
+C. 26 ngày đêm.
+D. 28 ngày đêm.
+000079: Có mấy biện pháp để phòng chống địch bằng vũ khí công nghệ cao?
+A. 1 biện pháp.
+B. 2 biện pháp.
+C. 3 biện pháp.
+D. 4 biện pháp.
+000080: Có mấy biện pháp để phòng chống trinh sát của địch?
+A. 1 biện pháp.
+B. 2 biện pháp.
+C. 3 biện pháp.
+D. 4 biện pháp.
+000081: Để phòng chống trinh sát của địch, ta đã cần sử dụng những phương pháp nào đối phó?
+A. Làm hạn chế đặc trưng của mục tiêu, che dấu mục tiêu, ngụy trang mục tiêu, tổ chức tốt việc nghi binh đánh lừa địch.
+B. Tạo giả các mục tiêu, cất dấu các mục tiêu, chùm che kín mục tiêu, đánh lừa địch bằng các mục tiêu giả.
+C. Ngụy trang phủ kín mục tiêu, sơn mục tiêu theo màu tự nhiên, tổ chức nghi binh đánh lừa địch.
+D. Lợi dụng môi trường tự nhiên như môi trường, cây cỏ, để che giấu mục tiêu tạo, hiện trường giả để đánh lừa địch.
+000082: Để làm hạn chế đặc trưng của mục nục tiêu, cần sử dụng các biện pháp kỹ thuật nào?
+A. Sử dụng các biện pháp phủ bạt, che đậy cây lá như mầu thiên nhiên để làm hạn chế đặc trưng của mục tiêu.
+B. Sử dụng các biện pháp làm giảm đặc trưng ánh sáng, âm thanh, điện từ, bức xạ hồng ngoại.
+C. Sử dụng các thủ đoạn chiến thuật, kĩ thuật giảm thiểu đặc trưng vật lí của mục tiêu,
+D. Sử dụng các biện pháp sơn, phủ bạt, che đậy lá cây vào mục tiêu như màu thiên nhiên để hạn chế đặc trưng mục tiêu.
+000083: Thế nào là biện pháp che giấu mục tiêu tốt nhất?
+A. Lợi dụng môi trường tự nhiên như địa hình, địa vật, rừng cây, bụi cỏ.
+B. Lợi dụng các biện pháp kỹ thuật làm giảm bớt ánh sáng, âm thanh, điện từ.
+C. Lợi dụng đêm tối, sương mù, màn mưa để che giấu âm thanh, ánh sáng, nhiệt.
+D. Lợi dụng các biện pháp sơn, phủ bạt, đậy lá cây vào mục tiêu như màu thiên nhiên.
+000084: Thế nào là biện pháp ngụy trang tốt nhất?
+A. Sử dụng các biện pháp ngụy trang để làm hạn chế đặc trưng của mục tiêu.
+B. Sử dụng các khí tài ngụy trang như màn khói, lưới ngụy trang, nghi binh, nghi trang.
+C. Sử dụng các biện pháp truyền thống để thay đổi hình dáng mục tiêu.
+D. Sử dụng các biện pháp che đậy bằng lá cây, phủ bạt màu thiên nhiên.
+000085: Thế nào là nghi binh đánh lừa địch?
+A. Nghi binh là hành động lừa địch vào nơi ta cần đánh.
+B. Nghi binh là hành động gây rối để địch trở tay không kịp.
+C. Nghi binh là hành động tạo hiện tượng giả để đánh lừa đối phương.
+D. Nghi binh là hành động làm địch nhận định sai dẫn đến sai lầm.
+000086: Theo phạm vi không gian có thể chia nghi binh thành các loại nào?
+A. Nghi binh toàn diện, nghi binh bên sườn, nghi binh trung tâm, nghi binh trên không, nghi bình trên biển, nghi binh trên bộ.
+B. Nghi binh chính diện, nghỉ binh 2 bên sườn, nghi binh trung tâm, nghi binh trên bộ, nghi bình trên không.
+C. Nghi bịnh chính diện, nghi binh bên sườn, nghi binh trung tâm, nghi binh trên bộ, nghi binh trên không, nghi binh trên biển.
+D. Nghi binh chính diện, nghi binh trung tâm, nghi binh trên bộ, nghi binh trên không, nghi binh trên biển. 
+000087: Có mấy biện pháp thụ động phòng chống địch tiến công hỏa lực bằng vũ khí công nghệ cao?
+A. 3 biện pháp.
+B. 4 biện pháp.
+C. 5 biện pháp.
+D. 6 biện pháp.
+000088: Có mấy biện pháp chủ động phòng chống địch tiến công hỏa lực bằng vũ khí công nghệ cao?
+A. 2 biện pháp.
+B. 3 biện pháp. 
+C. 4 biện pháp. 
+D. 5 biện pháp.
+000089: Gây nhiễu các trang bị trinh sát của địch là gì?
+A. Là một biện pháp cơ bản trong đối kháng trinh sát, nhằm làm rối loạn hoặc mất đi hiệu quả các thiết bị trinh sát của địch, khiến chúng không thể phát huy tác dụng.
+B. Là một biện pháp cơ bản trong đôi kháng trinh sát, nhằm làm mất hoàn toàn khả năng trinh sát của địc khiến chúng không hoạt động được.
+C. Là một biện pháp cơ bản trong đối kháng trinh sát, nhằm tiến hành gây nhiễu điện tử, hạn chế phá các loại trình sát của địch, khiến chúng hạn chế nhiều về việc sử dụng vũ khí.
+D. Là một biện pháp cơ bản trong đối kháng trinh sát, nhằm làm giảm hoặc suy yếu hiệu quả các thiết bị trinh sát của địch, khiến chúng không thể phát huy tác dụng.
+000090: Có thể vận dụng được mấy biện pháp gây nhiễu?
+A. 1 biện pháp.
+B. 2 biện pháp.
+C. 3 biện pháp.
+D. 4 biện pháp.
+000091: Nắm chắc thời cơ, chủ động đánh địch từ xa, phá thế tiến công của địch sử dụng vũ khí của lực lượng nào?
+A. Của pháo binh.
+B. Của phòng không, không quân.
+C. Sử dụng tổng hợp, các loại vũ khí có trong biên chế của lực lượng phòng không ba thứ quân.
+D. Của bộ binh.
+000092: Khi cơ động phòng tránh, đánh trả cần phải thực hiện các yếu tố gì?
+A. Phải bất ngờ, tiếp cận nhanh, đến đúng vị trí, thời gian sẵn sàng chiến đấu nhanh.
+B. Phải bí mật, cơ động nhanh, đến đúng địa điểm, thời gian sẵn sàng chiến đấu cao.
+C. Phải bất ngờ, phát hiện địch từ xa, đi đúng hướng, thời gian chiến đấu nhanh.
+D. Phải bí mật, phát hiện địch nhanh, đến đúng vị trí, thời gian chiến đấu cao. 
+000093: Để phòng chống địch bằng vũ khí công nghệ cao có hiệu quả, cần phải đòi hỏi vấn đề gì quan trọng?
+A. Phải có sự tham gia của toàn Đảng, toàn quân, toàn dân, của cả hệ thống chính trị trên tất cả các lĩnh vực từ nhận thức đến hành động.
+B. Phải có lòng yêu nước, yêu chủ nghĩa xã hội, dũng cảm, mưu trí, sáng tạo, sẵn sàng chiến đấu hy sinh vì Tổ quốc.
+C. Phải có sự phát triển của nền khoa học công nghệ hiện đại, phát triển công nghiệp hóa - hiện đại hóa đất nước.
+D. Phải có tinh thần đoàn kết dân tộc, yêu nước, yêu chủ nghĩa xã hội; không sợ hy sinh, gian khổ để vượt qua mọi khó khăn thử thách. 
+000094: Trong tương lai, nếu cuộc chiến tranh xẩy ra là cuộc chiến tranh sử dụng vũ khí công nghệ cao, nó sẽ diễn ra như thế nào?
+A. Diễn ra trên cả chiều sâu và chiều rộng, không phân định hậu phương và tiền tuyến.
+B. Diễn ra trên cả miền Bắc, miền Trung, miền Nam; không phân định rõ ràng mọi miền của đất nước.
+C. Diễn ra trên không gian nhiều chiều, tiền tuyến và hậu phương không phân định rõ ràng như trước đây.
+D. Diễn ra đồng thời một lúc ở mọi miền của đất nước, không phân định rõ ràng.
+000095: Trong chiến tranh 1 Rắc lần 2 (2003) Mĩ đã phóng bao nhiêu quả tên lửa hành trình Tomahawk?
+A. 600 quả. 
+B. 700 quả.
+C. 800 quả.
+D. 900 quả.
+000096: Với điều kiện và khả năng của ta hiện nay, việc tổ chức đánh trả vũ khí công nghệ cao của địch cần như thế nào?
+A. Phải có trọng tâm, trọng điểm, luôn cơ động chính xác. Đánh trả địch bằng sức mạnh tổng hợp trong nhân dân.
+B. Phải đúng đối tượng, đúng thời cơ, đánh trả thường xuyên liên tục, thực hiện đánh rộng khắp từ xa đến gần, các độ cao và hướng khác nhau.
+C. Phát huy sức mạnh tổng hợp của các lực lượng trong mọi tầng lớp xã hội, phải đánh trả thường xuyên, liên tục, thực hiện đánh rộng khắp từ xa đến gần.
+D. Phải có trọng điểm, đúng đối tượng, đúng thời cơ. Đánh trả địch bằng mọi lực lượng, mọi loại vũ khí, trang bị, thực hiện đánh rộng khắp, từ xa đến gần, các độ cao, các hướng khác nhau. 
+000097: Khi địch sử dụng vũ khí công nghệ cao, về phương pháp phòng tránh đánh trả của ta như thế nào?
+A. Phải kết hợp chặt chẽ giữa đánh địch với cơ động, ngụy trang, nghi bình, phòng tránh bảo tồn lực lượng. 
+B. Phải kết hợp chặt chẽ giữa đánh địch ban ngày, ban đêm, cơ động nhanh, bảo đảm kịp thời, chính xác.
+C. Phải kết hợp và bố trí lực lượng phân tán, nhưng hỏa lực phải tập trung; kết hợp chặt chẽ giữa ngụy trang che giấu và hoạt động nghi binh.
+D. Phải kết hợp chặt chẽ và triệt để tận dụng ưu thế địa hình tự nhiên, để cải tạo và xây dựng công trình phòng tránh theo một ý định chiến lược.
+000098: Muốn làm tốt công tác phòng tránh trình sát của địch, cần phải làm gì?
+A. Xác định tư tưởng, tinh thần tốt, sau đó mới áp dụng các biện pháp, phương pháp đối phó cho phù hợp. 
+B. Xác định rõ ý thức phòng chống trinh sát, sau đó mới áp dụng các biện pháp, phương pháp đối phó cho phù hợp.
+C. Xác định rõ các biện pháp đối phó phù hợp, sau đó áp dụng các biện pháp kỹ thuật mới hiện đại. 
+D. Xác định rõ các biện pháp để khả năng trinh sát của địch không hiệu quả, bảo đảm an toàn cho ta.
+000099: Qua khảo sát thực tế, một số loại tên lửa hành trình được sử dụng trong chiến tranh 1 Rắc có nhược điểm gì? 
+A. Kích thước lớn, dễ phát hiện khi bay, tốc độ bay chậm.
+B. Tầm bay thấp, nấp, kích thước lớn, hướng bay thường theo quy luật.
+C. To nặng cồng kềnh, dễ nhìn thấy khi bay, tầm bay thấp.
+D. Tầm bay thấp, tốc độ bay chậm, hướng bay theo quy luật.
+000100: Cần hiểu đúng về vũ khí công nghệ cao như thế nào?
+A. Không quá lo sợ dẫn đến bi quan, dao động, không giám chống trả. Cũng không nên đơn giản coi thường vũ khí công nghệ cao.
+B. Không quá đề cao, tuyệt đối hóa vũ khí công nghệ cao dẫn đến tâm lý hoang mang khi đối mặt. Ngược lại, cũng không nên coi thường dẫn đến chủ quan, mất cảnh giác.
+C. Không cường điệu vũ khí công nghệ cao nhằm thần thánh, tạo tâm lý hoang mang lo sợ. Ngược lại, không chủ quan đơn giản dẫn đến lơ là, mất cảnh giác.
+D. Không đáng sợ, vì đã có kinh nghiệm phòng chống đánh trả vũ khí công nghệ cao trong kháng chiến chống Mĩ cứu nước của nhân dân ta.
+`;
+
+        const de3_answers = `
+1.	D
+2.	C
+3.	D
+4.	B
+5.	B
+6.	B
+7.	C
+8.	C
+9.	D
+10.	A
+11.	B
+12.	C
+13.	A
+14.	D
+15.	C
+16.	D
+17.	C
+18.	A
+19.	C
+20.	B
+21.	C
+22.	D
+23.	A
+24.	C
+25.	D
+26.	D
+27.	A
+28.	C
+29.	B
+30.	C
+31.	D
+32.	D
+33.	A
+34.	C
+35.	D
+36.	A
+37.	D
+38.	A
+39.	D
+40.	B
+41.	C
+42.	D
+43.	C
+44.	D
+45.	D
+46.	A
+47.	C
+48.	B
+49.	C
+50.	D
+51.	B
+52.	D
+53.	C
+54.	B
+55.	B
+56.	C
+57.	A
+58.	B
+59.	C
+60.	D
+61.	D
+62.	C
+63.	C
+64.	C
+65.	B
+66.	A
+67.	C
+68.	D
+69.	B
+70.	B
+71.	A
+72.	B
+73.	C
+74.	C
+75.	B
+76.	A
+77.	A
+78.	B
+79.	B
+80.	A
+81.	A
+82.	C
+83.	A
+84.	C
+85.	C
+86.	C
+87.	B
+88.	C
+89.	D
+90.	D
+91.	C
+92.	B
+93.	A
+94.	C
+95.	C
+96.	D
+97.	A
+98.	B
+99.	D
+100. B
+`;
+         // Đề 4: 100 câu hỏi mới
+         const de4_questions = `
+000001: Cửa ra vào ụ súng của địch thường bố trí như thế nào?
+A. Quay ra phía ngoài.
+B. Quay vào phía trong.
+C. Quay sang bên trái.
+D. Quay sang bên phải.
+000002: Các ụ súng thường được nối liền với nhau như thế nào ?
+A. Băng các đoạn đường lộ thiên.
+B. Bằng đường ngầm trong lòng đất.
+C. Bằng tường đất hoặc bằng các hào sâu.
+D. Bằng đoạn hào nổi.
+000003: Lô cốt của địch thường được cấu trúc theo kiểu hình gì?
+A. Hình tam giác.
+B. Hình đa giác.
+C. Hình lục giác.
+D. Hình lăng trụ.
+000004: Cửa lô cốt của địch thường được bố trí như thế nào?
+A. Cửa lô cốt thường nổi và nối với các đường hào nổi hoặc hào ngầm.
+B. Cửa lô cốt thường nổi và nối liền các ụ súng, lô cốt bằng các đường hào.
+C. Cửa lô cốt thường chìm và nối với các đường hào nổi hoặc hào ngầm.
+D. Cửa lô cốt thường chìm và nối liền các ụ súng, lô cốt bằng các đường hào nổi.
+000005: Trước khi đánh địch trong ụ súng, lô cốt, chiến sĩ phải căn cứ vào đâu để xác định cách đánh cho phù hợp?
+A. Căn cứ vào tình hình ta, tình hình địch.
+B. Căn cứ vào địa hình, tình hình địch, ta và vũ khí trang bị của mình.
+C. Căn cứ vào mục tiêu, địa hình, địa vật và vũ khí, trang bị của mình.
+D. Căn cứ vào địa hình, vũ khí trang bị, tình hình hoạt động của địch ở bên trong và bên ngoài ụ súng, lô cốt.
+000006: Khi đánh ụ súng có nắp, lô cốt, nếu cửa ra vào địch đóng kín thì đánh như thế nào?
+A. Bỏ qua, đánh thẳng vào các mục tiêu bên trong.
+B. Báo cáo cấp trên xin ý kiến chỉ đạo.
+C. Dùng lựu đạn, thủ pháo nhét vào bên trong.
+D. Dùng thuốc nổ đặt vào nơi mỏng yếu để phá, sau đó tiêu diệt địch bên trong.
+000007: Khi bị tiến công địch lợi dụng hào để làm gì?
+A. Lợi dụng hào để cơ động.
+B. Lợi dụng hào để ngăn chặn.
+C. Lợi dụng hào để phản kích.
+D. Cả 3 phương án trên.
+000008: Hành động đầu tiên của chiến sĩ khi tiến dưới hào gặp chông, mìn, cạm bẫy phải làm gì?
+A. Nhanh chóng tháo gỡ.
+B. Phải quan sát đề phòng địch bắn bất ngờ.
+C. Đánh dấu lại sau đó vượt qua.
+D. Tìm đường tránh để tiếp tục tiến.
+000009: Từng người cùng với tổ bộ binh có thể đánh địch trong căn nhà như thế nào?
+A. Căn nhà 5 + 7 phòng trở lên.
+B. Căn nhà nhiều tầng, nhiều phòng.
+C. Căn nhà 1 + 2 phòng, căn nhà 1 tầng hoặc nhiều tầng. 
+D. Căn nhà 3 + 5 phòng trở lên.
+000010: Đánh địch trong căn nhà có nhiều phòng muốn phát triển sang phòng khác chiến sĩ phải làm gì?
+A. Chủ động ném lựu đạn, thủ pháo tiêu diệt địch rồi mới tiến.
+B. Nhanh chóng cơ động sang phòng khác.
+C. Bí mật, bất ngờ vận động theo ý định.
+D. Chủ động, khéo léo nghi binh lừa địch để tiến.
+000011: Xe tăng, xe bọc thép của địch có điểm mạnh gì?
+A. Vỏ thép dày, hoả lực mạnh, sức cơ động cao. A
+B. Vỏ thép dày, vượt mọi điều kiện địa hình.
+C. Chở được nhiều bộ binh chiến đấu.
+D. Có khả năng chống các loại đạn tốt.
+000012: Xe tăng, xe bọc thép của địch khi cơ động có sau xe để làm gì? bộ binh ngồi trên xe hoặc cơ động hai bên sườn, phía
+A. Để chiến đấu bảo vệ xe khi bị đối phương tiến công.
+B. Để bảo vệ sức cơ động khi chiến đấu.
+C. Để phối hợp với hoà lực của xe tiến công đối phương.
+D. Để tăng thêm sức mạnh trong quá trình tiến công đối phương.
+000013: Thời cơ tốt nhất đánh xe tăng, xe bọc thép địch đang vận động là lúc nào ?
+A. Khi xe đang vượt qua vật cản.
+B. Khi xe đang leo dốc.
+C. Khi xe đang cơ động trong đoạn đường cua.
+D. Cả 3 phương án trên.
+000014: Có mấy trường hợp đánh địch trong căn nhà?
+A. 2 trường hợp.
+B. 3 trường hợp. 
+C. 4 trường hợp.
+D. 5 trường hợp.
+000015: Tốp bộ binh địch vận động khi dừng lại, thường sử dụng đội hình như thế nào?
+A. Chiếm địa hình cơ lợi, triển khai đội hình sẵn sàng chiến đấu,.
+B. Chiếm địa hình có lợi, triển khai đội hình có tên ở phía trước, tên ở phía sau yểm hộ lẫn nhau.
+C. Chiếm địa hình có lợi, triển khai đội hình vòng trong, vòng ngoài sẵn sàng chiến đấu yểm trợ lẫn nhau.
+D. Chiếm địa hình có lợi, triển khai đội hình sẵn sàng chiến đấu đảm bảo thuận tiện cho việc cơ động.
+000016: Tốp bộ binh có xe tăng, xe bọc thép đi kèm khi dừng lại thường được bố trí theo xe như thế nào?
+A. Bố trí phía trước và phía sau xe.
+B. Bố trí hai bên sườn và phía sau xe.
+C. Bố trí phía trước và hai bên sườn xe.
+D. Bố trí phía trước, hai bên sườn và phía sau xe.
+000017: Tên địch, tốp địch ngoài công sự, khi chưa bị tiến công chúng thường làm gì?
+A. Luôn cảnh giác quan sát phát hiện trên hướng chính.
+B. Bắn quét về các hướng.
+C. Luôn cảnh giác quan sát phát hiện trên các hướng.
+D. Làm công tác chuẩn bị chiến đấu.
+000018: Khi gặp 2; 3 mục tiêu địch xuất hiện cùng một lúc, chiến sĩ phải xác định tiêu diệt mục tiêu nào ?
+A. Đánh tất cả các mục tiêu cùng một lúc.
+B. Đánh lần lượt từng mục tiêu.
+C. Mục tiêu nào nguy hại nhất tiêu diệt trước.
+D. Bỏ qua mục tiêu không nguy hại.
+000019: Trong quá trình tiến công tên địch, tốp địch ngoài công sự, chiến sĩ phải chú ý những vấn đề gì?
+A. Địch từ phía sau lên ứng cứu giải toả, đề phòng hoà lực trên không.
+B. Hiệp đồng chặt chẽ với đồng đội, luôn quan sát đề phòng mục tiêu di chuyển.
+C. Theo dõi nắm chắc tình hình địch và hành động của đồng đội có liên quan.
+D. Cả 3 phương án trên đều đúng.
+000020: Đặc điểm tiến công của địch được chia làm mấy giai đoạn?
+A. Có 3 giai đoạn.
+B. Có 4 giai đoạn.
+C. Có 5 giai đoạn.
+D. Có 6 giai đoạn.
+000021: Một trong những nhiệm vụ của từng người trong chiến đấu phòng ngự là gì?
+A. Đánh địch cơ động trên đường.
+B. Tham gia làm nhiệm vụ đánh địch vòng ngoài.
+C. Đánh địch trong ụ súng.
+D. Đánh địch trong hầm ngầm.
+000022: Từng người trong chiến đấu phòng ngự có mấy yêu cầu chiến thuật?
+A. Có 3 yêu cầu.
+B. Có 4 yêu cầu.
+C. Có 5 yêu cầu.
+D. Có 6 yêu cầu.
+000023: “Hiệp đồng chặt chẽ với đồng đội chiến đấu phòng ngự, tạo thành thế liên hoàn đánh địch” là yêu cầu thứ mấy trong
+A. 1.
+B. 2.
+C. 3.
+D. 4.
+000024: “Có quyết tâm chiến đấu cao. Chuẩn bị mọi mặt chu đáo, bảo đảm đánh địch dài ngày” là yêu cầu thứ mấy trong chiến đấu phòng ngự?
+A. 1.
+B. 2.
+C. 3.
+D. 4.
+000025: “Xây dựng công sự chiến đấu vững chắc, ngày càng kiên trong chiến đấu phòng ngự? cố, nguỵ trang bí mật” là yêu cầu thứ mấy
+A. 1.
+B. 2.
+C. 3.
+D. 4.
+000026: “Thiết bị bắn chu đáo, phát huy được hoả lực ngăn chặn và tiêu diệt được địch trên các hướng” là yêu cầu thứ mấy trong chiến đấu phòng ngự?
+A. 1.
+B. 2.
+C. 3.
+D. 4.
+000027: “Kiên cường, mưu trí, dũng cảm, chủ động, kiên quyết giữ vững trận địa đến cùng” là yêu cầu thứ mấy trong chiến đấu phòng ngự?
+A.5.
+B. 2.
+C. 3.
+D. 4.
+000028: Một trong những yêu cầu chiến thuật của từng người trong chiến đấu phòng ngự là gì?
+A. Xây dựng công sự chiến đấu vững chắc, ngày càng kiên cố, nguỵ trang bí mật.
+B. Xây dựng công sự chiến đấu tương đối vững chắc, liên hoàn. 
+C. Xây dựng công sự chiến đấu vững chắc, phát huy được hoà lực, tiêu diệt địch trên một hướng.
+D. Có quyết tâm chiến đấu, dũng cảm, kiên quyết giữ vững trận địa. 
+000029: Trong chiến đấu phòng ngự, hiểu rõ nhiệm vụ gồm mấy nội phân?
+A. Có 3 nội dung. 
+B. Có 4 nội dung.
+C. Có 5 nội dung. 
+D. Có 6 nội dung.
+000030: Trong chiến đấu phòng ngự chiến sĩ thường nhận nhiệm vụ ở nơi nào?
+A. Nhận nhiệm vụ tại đơn vị.
+B. Nhận nhiệm vụ trên đường đi.
+C. Nhận nhiệm vụ tại sở chỉ huy.
+D. Nhận nhiệm vụ tại thực địa.
+000031: Trong chiến đấu phòng ngự khi nhận nhiệm vụ chiến sĩ chưa rõ nhiệm vụ thì phải làm như thế nào?
+A. Nếu chưa rõ phải tự tìm hiểu.
+B. Nếu chưa rõ phải đi trinh sát tìm hiểu.
+C. Nếu chưa rõ phải hỏi lại để bổ sung cho đầy đủ.
+D. Nếu chưa rõ thì cứ thực hiện.
+000032: Trong chiến đấu phòng ngự trước khi tiến công địch thường sử dụng các lực lượng, phương tiện trinh sát từ trên không, kết hợp với lực lượng nào để phát hiện ra ta?
+A. Kết hợp với biệt kích, thám báo, bọn phản động nội địa ở mặt đất để phát hiện ta.
+B. Kết hợp với lực lượng địch ở dưới để tìm hiểu.
+C. Kết hợp với các đài mặt đất.
+D. Kết hợp với xe trinh thám.
+000033: Trong chiến đấu phòng ngự, sau khi nhận nhiệm vụ, chiến sĩ phải làm công tác
+chuẩn bị gồm mấy ND? 
+A. Gồm 3 nội dung.
+B. Gồm 4 nội dung.
+C. Gồm 5 nội dung.
+D. Gồm 6 nội dung.
+000034: Vị trí phòng ngự của từng người thường do cấp nào xác định?
+A. Do chiến sĩ tự nghiên cứu xác định.
+B. Do tiểu đội, trung đội xác định, giao cho chiến sĩ.
+C. Do trung đội, đại đội xác định, giao cho chiến sĩ.
+D. Do đại đội, tiểu đoàn xác định, giao cho chiến sĩ.
+000035: Vị trí phòng ngự của từng người thường gồm những nội dung nào?
+A. Gồm ụ súng, lô cốt, giao thông hào, chiến hào.
+B. Gồm mục tiêu sở chỉ huy.
+C. Gồm mục tiêu trận địa chính.
+D. Gồm mục tiêu cần giữ và một số địa hình, địa vật xung quanh.
+000036: Có mấy tiêu chí khi chọn vị trí chiến đấu phòng ngự.
+A. Có 3 tiêu chí.
+B. Có 4 tiêu chí.
+C. Có 5 tiêu chí.
+D. Có 6 tiêu chí.
+000037: Trong chiến đấu phòng ngự, trên mỗi hướng cần xác định đánh địch trong mấy trường hợp?
+A. Trong 2 trường hợp.
+B. Trong 3 trường hợp.
+C. Trong 4 trường hợp.
+D. Trong 5 trường hợp.
+000038: Nhiêm vụ được giao của chiến sĩ khi đánh địch đột nhập trận địa gồm những nội dung nào?
+A. Tình hình địch đột nhập, phương pháp đánh và vũ khí.
+B. Tình hình địch đột nhập, phối hợp với đồng đội, cách đánh và thời cơ đánh.
+C. Mục tiêu, đường vận động, phối hợp với đồng đội, cách đánh và thời cơ đánh.
+D. Mục tiêu, đường vận động, nơi triển khai, cách đánh và thời cơ xung phong.
+000039: Khi đánh địch đột nhập trận địa, chiến sĩ phải thực hiện theo mấy nội dung?
+A. Theo 3 nội dung.
+B. Theo 4 nội dung.
+C. Theo 5 nội dung.
+D. Theo 6 nội dung.
+000040: Trong chiến đấu phòng ngự khi bố trí vũ khí, làm công sự phải đúng ý định của cấp nào?
+A. Của tổ trưởng.
+B. Của tiểu đội trưởng.
+C. Của trung đội trưởng.
+D. Của cấp trên.
+000041: Trong chiến đấu phòng ngự, bố trí vũ khí gồm mấy nội dung?
+A. Gồm 3 nội dung.
+B. Gồm 4 nội dung.
+C. Gồm 5 nội dung.
+D. Gồm 6 nội dung.
+000042: Trong chiến đấu phòng ngự, sử dụng lựu đạn thông thường khi địch cách vị trí chiến đấu khoảng bao nhiêu mét?
+A. Khoảng 10 + 20 mét.
+B. Khoảng 20 - 30 mét.
+C. Khoảng 30 + 40 mét.
+D. Khoảng 40 + 50 mét.
+000043: Bố trí vũ khí bắn thẳng trong chiến đấu phòng ngự ở mấy vị trí?
+A. Ở 2 vị trí. 
+B. Ở 3 vị trí.
+C. Ở 4 vị trí.
+D. Ở nhiều vị trí.
+000044: Trong chiến đấu phòng ngự khi xây dựng công sự chiến đấu phải gồm những loại nào?
+A. Có công sự chính, phụ, có đủ thiết bị bắn ban ngày, ban đêm, kết hợp hầm ếch, hầm còi để ẩn nấp.
+B. Chỉ cần có công sự chính, có ụ súng, lô cốt, các hố bắn, lối ra, vào và chông, mìn, cạm bẫy xung quanh.
+C. Có công sự chính, phụ, có ụ súng, lô cốt, không cần bố trí vật cản những nơi phù hợp.
+D. Có công sự chính, phụ, có ụ súng, lô cốt, có vật cản và bố trí vũ khí trên một hướng.
+000045: Trong chiến đấu phòng ngự, mìn chống tăng thường bố trí ở những nơi dự kiến xe tăng, xe thiết giáp địch cơ động, triển khai. Ngoài ra còn được bố trí ở những nơi nào?
+A. Nơi địa hình cho phép xe tăng, xe thiết giáp cơ động nhanh. 
+B. Nơi địa hình có nhiều cản trở đến tốc độ cơ động của xe tăng, thiết giáp địch. 
+C. Nơi địa hình cho phép xe tăng, thiết giáp địch bắn yểm trợ cho bộ binh tiến công.
+D. Bố trí ở tuyến xuất phát tiến công của địch, nơi xe tăng, thiết giáp của địch không thể cơ động.
+000046: Trong chiến đấu phòng ngự, cấu trúc các vị trí bắn phải đảm bảo yêu cầu gì?
+A. Dễ quan sát tiêu diệt địch trên hướng chính.
+B. Có các hố bắn để tiện tiêu diệt địch trên một hướng.
+C. Tiện chiến đấu, dễ quan sát phát hiện địch trên hướng thứ yếu.
+D. Tiện cơ động trong quá trình ngăn chặn, tiêu diệt địch. 
+000047: Đào đắp công sự và đường cơ động phải được nguỵ trang như thế nào?
+A. Ngụy trang kín đáo, đào xong phải ngụy trang.
+B. Ngụy trang kín đáo, bí mật, đào đến đâu ngụy trang đến đó.
+C. Ngụy trang kín đáo, bí mật, tạo được yếu tố bất ngờ cho địch.
+D. Ngụy trang kín đáo, bất ngờ, cẩn thận, đánh lừa được địch.
+000048: Vật cản trong chiến đấu phòng ngự thường được bố trí ở những nơi như thế nào?
+A. Nơi địch tiếp cận xung phong vào trận địa, những nơi ta dễ quan sát phát hiện địch.
+B. Nơi địch tiếp cận xung phong vào trận địa, những nơi ta dự kiến địch đánh phá vào trận địa.
+C. Nơi địch tiếp cận, triển khai tiến công, những nơi khuất ta khó quan sát địch. 
+D. Nơi địch tiếp cận, triển khai tiến công, những nơi khuất ta dễ quan sát phát hiện địch.
+000049: Vật cản trong chiến đấu phòng ngự thường do cấp nào bố trí?
+A. Do chiến sĩ bố trí.
+B. Do tổ trưởng bố trí.
+C. Do tiểu đội trường bố trí.
+D. Do cấp trên bố trí.
+000050: Lượng dự trữ vật chất bảo đảm chiến đấu nhiều hay ít, phải căn cứ vào đâu?
+A. Vào quy định của cấp trên.
+B. Vào khả năng tiến công của địch. 
+C. Vào địa hình thời tiết.
+D. Vào thời gian và tính chất trận chiến.
+000051: Trong chiến đấu phòng ngự, quá trình xây dựng công sự, trận địa phải sử dụng nguyên vật liệu như thế nào?
+A. Triệt để tận dụng nguyên vật liệu đã chuẩn bị.
+B. Triệt để tận dụng nguyên vật liệu tại chỗ.
+C. Triệt để tận dụng thời gian có.
+D. Triệt để tận dụng thời gian khi địch chưa tiến công.
+000052: Hành động của từng người khi thực hành chiến đấu trong chiến đấu phòng ngự gồm mấy nội dung?
+A. Gồm 3 nội dung. 
+B. Gồm 4 nội dung. 
+C. Gồm 5 nội dung.
+D. Gồm 6 nội dung.
+000053: Một trong những hành động của chiến sĩ khi địch bắn phá vào trận địa phòng ngự là gì?
+A. Vào hầm ẩn nấp để bảo toàn lực lượng, cử người canh gác, nắm chắc tình hình, diễn biến về địch.
+B. Chủ động quan sát, nắm chắc tình hình mọi mặt, nhất là tình hình địch trong phạm vi đảm nhiệm.
+C. Quan sát, nắm chắc tình hình diễn biến về địch, kịp thời báo cáo tình hình với cấp trên ở hướng thứ yếu.
+D. Cử người canh gác, kịp thời báo cáo với cấp trên những diễn biến về địch.
+000054: Một trong những hành động của chiến sĩ khi địch dùng hoả lực bắn phá nhưng chưa tiến công bằng bộ binh là gì?
+A. Nhanh chóng về vị trí chiến đấu, sẵn sàng đánh địch, tích cực quan sát, nắm chắc tình hình diễn biến về địch.
+B. Tranh thủ xây dựng công sự trận địa, tăng cường quan sát, nắm chắc tình hình diễn biến về địch.
+C. Tranh thủ sửa chữa, củng cố lại công sự, vật cản, chông mìn,... để sẵn sàng đánh địch.
+D. Tăng cường quan sát, nắm chắc tình hình diễn biến về địch.
+000055: Trong chiến đấu phòng ngự, chiến sĩ làm nhiệm vụ quan sát hay trực chiến của tiểu đội. Khi cần thiết có thể dùng vũ khí để làm gì?
+A. Để tiêu diệt những tên, tốp địch tiến vào gần trận địa trong tầm bắn có hiệu quả.
+B. Để tiêu diệt những tên, tốp địch tiến vào gần trận địa theo lệnh của người chỉ huy.
+C. Để tiêu diệt tên địch, tốp địch tiến vào gần trận địa theo hướng được phân công.
+D. Để tiêu diệt tên địch, tốp địch tiến vào gần trận địa phá gỡ vật cản.
+000056: Một trọng những nội dung của từng người khi địch thực hành tiến công là nội dung nào?
+A. Quan sát nắm chắc diễn biến về địch, khéo léo nghi binh lừa địch, linh hoạt luôn tạo ra thế chủ động, bất ngờ đánh địch, giữ vững trận địa.
+B. Quan sát nắm chắc diễn biến về địch, khéo léo nghi binh lừa địch, chia cắt địch ra từng bộ phận tiêu diệt.
+C. Tìm mọi cách ngăn chặn, không cho địch phát triển, chia cắt từng bộ phận để tiêu diệt địch.
+D. Tìm mọi cách ngăn chặn, chia cắt địch, chủ động tiêu diệt địch trong mọi tình huống.
+000057: Trong chiến đấu phòng ngự, khi địch không trực tiếp đánh vào trận địa của mình nhưng đánh vào trận địa phòng ngự của đồng đội, chiến sĩ phải làm gì?
+A. Tích cực tham gia đánh địch khôi phục trận địa phòng ngự của đồng đội.
+B. Nắm chắc nhiệm vụ của tổ, tiêu diệt địch khôi phục trận địa bị mất.
+C. Nắm chắc nhiệm vụ của tổ, tiêu diệt địch giữ vững trận địa của mình.
+D. Tích cực, chủ động, hiệp đồng chặt chẽ, chi viện và hỗ trợ cho đồng đội tiêu diệt địch.
+000058: Trong chiến đấu phòng ngự, sau mỗi lần đánh bại địch tiến công, chiến sĩ phải thực hiện theo mấy nội dung?
+A. Theo 3 nội dung.
+B. Theo 4 nội dung.
+C. Theo 5 nội dung.
+D. Theo 6 nội dung.
+000059: Trong chiến đấu phòng ngự, khi địch tập kích chất độc hoá học vào trận địa phòng ngự của đồng đội, chiến sĩ phải làm gì?
+A. Tích cực tham gia đánh địch khôi phục trận địa phòng ngự của đồng đội.
+B. Nắm chắc nhiệm vụ của tổ, tham gia hỗ trợ đồng đội tiêu diệt địch khôi phục trận địa bị mất.
+C. Nắm chắc nhiệm vụ của tổ, tham gia hỗ trợ đồng đội tiêu diệt địch giữ vững trận địa.
+D. Phải nhanh chóng dùng khí tài phòng hoá để đề phòng, đồng thời sẵn sàng chiến đấu và chiến đấu, kịp thời dùng kí hiệu, tín hiệu, ám hiệu báo cáo với cấp trên và thông báo với đồng đội để phòng tránh.
+000060: Nhiệm vụ chủ yếu khi canh gác là gì?
+A. Bảo đảm an toàn cho đơn vị và phát hiện ngăn chặn quân địch để đơn vị kịp thời xử trí.
+B. Bảo đảm an toàn cho mình và phát hiện ngăn chặn quân địch để đơn vị kịp thời xử trí.
+C. Bảo đảm an toàn cho đơn vị và phát hiện ngăn chặn quân địch.
+D. Phát hiện ngăn chặn quân địch và bảo đảm an toàn cho đơn vị.
+000061: Từng người làm nhiệm vụ canh gác, cảnh giới có mấy yêu cầu?
+A. Có 4 yêu cầu.
+B. Có 5 yêu cầu.
+C. Có 6 yêu cầu.
+D. Có 7 yêu cầu.
+000062: “Phải hiểu rõ nhiệm vụ, làm đúng thứ mấy trong canh gác, cảnh giới?
+A. 1.
+B. 2.
+C. 3.
+D. 4.
+000063: “Nắm vững tình hình địch, ta, địa mấy trong canh gác, cảnh giới? hình thời tiết, nhân dân trong khu vực canh gác” là yêu cầu thứ
+A. 1.
+B. 2.
+C. 3.
+D. 4. 
+000064: “ Luôn cảnh giác sẵn sang chiến đấu.” là yêu cầu thứ mấy trong canh gác, cảnh giới?
+A. 1.
+B. 2.
+C. 3.
+D. 4.
+065: “Phát hiện và xử trí các tình huống chính xác, kịp thời.” là yêu cầu thứ mấy trong canh gác, cảnh giới?
+A. 1.
+B. 2.
+C. 3.
+D. 4.
+000066: “Luôn giữ vững liên lạc với cấp trên và đồng đội.” là yêu cầu thứ mấy trong canh gác, cảnh giới?
+A. 4.
+B. 5.
+C. 6.
+D. 7.
+000067: “ Không dời vị trí canh gác khi chưa có lệnh.” là yêu cầu thứ mấy trong canh gác, cảnh giới?
+A. 4.
+B. 5.
+C. 6.
+D. 7.
+000068: Một trong những yêu cầu của từng người trong canh gác, cảnh giới là nội dung nào sau đây ?
+A. Luôn cảnh giác sẵn sang chiến đấu.
+B. Phát hiện và xử trí các tình huống chính xác, kịp thời.
+C. Luôn giữ vững liên lạc với cấp trên và đồng đội.
+D. Cả ba phương án trên
+000069: Trong canh gác cảnh giới, hiểu rõ nhiệm vụ gồm mấy nội dung?
+A. Có 7 nội dung.
+B. Có 8 nội dung.
+C. Có 9 nội dung.
+D. Có 10 nội dung.
+000070: Trong những nội dung chính phải hiểu rõ nhiệm vụ khi nhận nhiệm vụ canh gác cảnh giới là nội dung nào sau đây?
+A. Phạm vi khu vực trú quân của đơn vị.
+C. Địch ở đâu lực lượng nhiều hay ít.
+B. Phạm vi khu vực trú quân của đơn vị bạn.
+D. Nơi canh gác tuần tra của đồng đội.
+000071: Trong những nội dung chính phải hiểu rõ nhiệm vụ khi nhận nhiệm vụ canh gác cảnh giới là nội dung nào sau đây?
+A. Phạm vi khu vực trú quân của đơn vị. 
+B. Địa hình, đường sá đi lại.
+C. Nơi canh gác tuần tra của đồng đội và đơn vị bạn có liên quan.
+D. Tất cả các phương án trên.
+000072: Một trong những hành động của chiến sĩ khi canh gác, cảnh giới là gì?
+A. Luôn nêu cao tinh thần cảnh giác.
+B. Luôn chuẩn bị chiến đấu.
+C. Luôn có tinh thần chiến đấu.
+D. Luôn ở tư thế sẵn sàng chiến đấu.
+000073: Nội dung hành động của chiến sĩ khi canh gác, cảnh giới là gì?
+A. Khéo léo lợi dụng địa hình, địa vật, xem xét nghe ngóng mọi hiện tượng nghi ngờ về địch.
+B. Luôn ở tư thế sẵn sàng chiến đấu. 
+C. Theo dõi những người lạ mặt đi lại trong phạm vi khu vực canh gác. 
+D. Cả 3 phương án.
+000074: Một trong những nội dung xử trí trong canh gác cảnh giới khi phát hiện địch?
+A. Phải nhanh chóng báo cáo.
+B. Luôn có tinh thần chiến đấu.
+C. Phải tăng cường quan sát.
+D. Luôn chuẩn bị chiến đấu.
+000075: Nội dung xử trí trong canh gác cảnh giới khi phát hiện địch là nội dung nào?
+A. Phải hết sức bình tĩnh dũng cảm nổ súng đánh trả.
+B. Bình tĩnh theo dõi hành động của địch.
+C. Phải nhanh chóng báo cáo.
+D. Tất cả các phương án trên.
+000076: Một trong những nội dung xử trí trong canh gác cảnh giới khi địch bất ngờ nổ súng? 
+A. Phải hết sức bình tĩnh dũng cảm nổ súng đánh trả.
+B. Bình tĩnh theo dõi hành động của địch.
+C. Nếu 1 tên địch thì tìm mọi cách bắt sống.
+D. Phải nhanh chóng báo cáo và tăng cường quan sát đợi lệnh.
+000077: Nội dung xử trí trong canh gác cảnh giới khi địch bất ngờ nổ súng là nội dung nào? 
+A. Phải hết sức bình tĩnh dũng cảm nổ súng đánh trả.
+B. Tiêu diệt, kiểm chế, ngăn chặn địch để đơn vị kịp thời xử trí.
+C. Ngăn chặn địch để địch để đơn vị kịp thời xử trí.
+D. Cả ba phương án trên.
+000078: Một trong những nội dung xử trí trong canh gác cảnh giới khi có người qua lại?
+A. Phải quan sát hành động và thái độ của người đó.
+B. Bình tĩnh theo dõi hành động của người đó từ xa.
+C. Để cho người đó đi qua.
+D. Ngăn chặn người đó lại.
+0000079: Nội dung xử trí trong canh gác cảnh giới khi có người qua lại là nội dung nào?
+A. Phải quan sát người đó.
+B. Bình tĩnh theo dõi hành động của người đó.
+C. Ngăn chặn người đó lại.
+D. Chú ý đề phòng bọn biệt kích, thám báo cải trang.
+000080: Nội dung nào là nội dung xử trí trong canh gác cảnh giới khi có người qua lại?
+A. Đến gần kiểm tra, khi kiểm tra phải ở tư thế sẵn sàng chiến đấu.
+B. Chú ý đề phòng bọn biệt kích, thám báo cải trang.
+C. Ngăn chặn địch để đơn vị kịp thời xử trí.
+D. Phải hết sức bình tĩnh dũng cảm nổ súng đánh trả.
+000081: Trong canh gác cảnh giới khi có người qua lại chiến sỹ phải làm gì?
+A. Nếu không có gì khả nghi thì nhã nhặn giải thích cho họ đi.
+B. Nếu nghi ngờ phải giữ lại báo cáo cấp trên để giải quyết.
+C. Đến gần kiểm tra, khi kiểm tra phải ở tư thế sẵn sẵn sàng chiến đấu.
+D. Cả ba phương án trên.
+000082: Một trong những nội dung xử trí trong canh gác cảnh giới khi gặp các phân đội ra vào KV đóng quân?
+A. Đến gần kiểm tra, khi kiểm tra phải ở tư thế cảnh giác cao.
+B. Phải theo dõi hành động, kịp thời báo cáo.
+C. Khi hỏi phải chú ý đến thái độ và cử chỉ.
+D. Đến gần kiểm tra, khi kiểm tra phải ở tư thế sẵn sàng chiến đấu.
+000083: Hành động thực hành canh gác có bao nhiêu nội dung xử trí?
+A. 4.
+B. 5.
+C. 6.
+D. 7.
+000084: Một trong những nội dung xử trí trong canh gác cảnh giới khi gặp các phân đội ra vào KV đóng quân?
+A. Phải theo dõi hành động, kịp thời báo cáo.
+B. Khi kiểm tra phải sẵn sàng chiến đấu, nếu đúng phân đội của ta thì cho đi.
+C. Phải kiểm tra mật hiệu, số lượng, tên (mật danh) người chỉ huy.
+D. Cả ba phương án trên.
+000085: Bàn cách xử trí tình huống khi thực hành canh gác cảnh giới có mấy nội dung?
+A.2.
+B. 3.
+C. 4.
+D. 5.
+000086: Một trong những nội dung xử trí sau khi hoàn thành nhiệm vụ canh gác cảnh giới?
+A. Khi có người thay gác phải bàn giao về tình hình địch.
+B. Phải kịp thời báo cáo tình hình với cấp trên.
+C. Phải kiểm tra đồng đội đến nhận nhiệm vụ.
+D. Phải tăng cường quan sát.
+000087: Nội dung xử trí sau khi hoàn thành nhiệm vụ canh gác cảnh giới là nội dung nào sau đây?
+A. Khi có người thay gác phải cơ động về đơn vị.
+B. Phải kịp thời báo cáo tình hình với cấp trên.
+C. Phải kiểm tra đồng đội đến nhận nhiệm vụ.
+D. Khi có người thay gác phải bàn giao về tình hình địch, địa hình.
+000088: Đâu là đáp án đúng trong những nội dung xử trí sau khi hoàn thành nhiệm vụ canh gác cảnh giới?
+A. Phải kiểm tra súng tháo đạn.
+B. Khi có người thay gác phải bàn giao về tình hình địch, địa hình.
+C. Lợi dụng đường kín để về phân đội.
+D. Cả ba đáp án trên.
+000089: Bán kính sát thương của lựu đạn 4 1 bao nhiêu m?
+A. 5m.
+B. 3m.
+C. 6m.
+D. 7m.
+000090: Thời gian cháy chậm từ khi phát lửa đến khi lựu đạn 4 1 nỗ bao nhiêu giây?
+A. 3,0s → 4,2s.
+B. 3,2s → 4,2s.
+C. 3,3s → 4,4s.
+D. 4,0s → 5,2s.
+000091: Lựu đạn 4 1 nặng bao nhiêu?
+A. 350g.
+B. 400g.
+C. 450g.
+D. 550g.
+000092: Cấu tạo lựu đạn $ 1 gồm bao nhiêu bộ phận?
+A. 3.
+B. 4. 
+C. 5.
+D. 2.
+000093: Bên trong lựu đạn ị 1 chứa bao nhiêu gam thuốc nổ TNT?
+A. 45g
+B. 40g.
+C. 50g.
+D. 55g.
+000094: Bộ phận gây nổ lựu đạn $ 1 gồm bao nhiêu bộ phận?
+A. 4.
+B. 5.
+C. 6.
+D. 7.
+000095: Chiều cao toàn bộ của lựu đạn cần 97 bao nhiêu?
+A. 98mm.
+B. 96mm.
+C. 94mm.
+D. 90mm.
+000096: Thời gian cháy chậm từ khi phát lửa đến khi lựu đạn cần 97 nỗ bao nhiêu giây?
+A. 3,0s → 4,0s.
+B. 3,2s 4,2s.
+C. 3,3s → 4,3s.
+D. 4,0s → 5,0s.
+000097: Tác dụng của mỏ vịt trong lựu đạn 1?
+A. Để giữ đuôi kim hoả.
+B. Để gây nổ lựu đạn.
+C. Để chứa lò xo.
+D. Để khóa an toàn.
+000098: Tác dụng của hạt lửa trong lựu đạn 1?
+A. Để giữ đuôi kim hoả.
+B. Để phát lửa đốt cháy thuốc cháy chậm.
+C. Để chứa lò xo.
+D. Để khóa an toàn.
+000099: Tác dụng của kíp nổ trong lựu đạn 1?
+A. Để giữ đuôi kim hoả.
+B. Để gây nổ lựu đạn.
+C. Để chứa lò xo.
+D. Để khóa an toàn.
+000100: Để rút chốt an toàn của lựu đạn 1 cần phải?
+A. Dùng lực giằng co của hai tay rút chốt an toàn. 
+B. Uốn chốt, dùng lực giằng co của hai tay rút chốt an toàn.
+C. Uốn thắng chốt, dùng lực giằng co của hai tay rút chốt an toàn.
+D. Dùng lực tay và chân rút chốt an toàn.
+`;
+
+        const de4_answers = `
+1.	B
+2.	C
+3.	D
+4.	C
+5.	C
+6.	D
+7.	D
+8.	B
+9.	C
+10.	D
+11.	A
+12.	A
+13.	D
+14.	A
+15.	B
+16.	C
+17.	C
+18.	C
+19.	B
+20.	A
+21.	B
+22.	C
+23.	D
+24.	A
+25.	B
+26.	C
+27.	A
+28.	A
+29.	C
+30.	D
+31.	C
+32.	A
+33.	A
+34.	B
+35.	D
+36.	B
+37.	A
+38.	D
+39.	A
+40.	D
+41.	A
+42.	B
+43.	D
+44.	A
+45.	B
+46.	D
+47.	B
+48.	C
+49.	D
+50.	A
+51.	B
+52.	A
+53.	B
+54.	C
+55.	B
+56.	A
+57.	D
+58.	A
+59.	D
+60.	A
+61.	C
+62.	A
+63.	B
+64.	C
+65.	D
+66.	B
+67.	C
+68.	D
+69.	C
+70.	A
+71.	D
+72.	D
+73.	D
+74.	A
+75.	D
+76.	A
+77.	D
+78.	A
+79.	D
+80.	A
+81.	D
+82.	B
+83.	A
+84.	D
+85.	B
+86.	A
+87.	D
+88.	D
+89.	A
+90.	B
+91.	C
+92.	D
+93.	A
+94.	B
+95.	A
+96.	B
+97.	A
+98.	B
+99.	B
+100. C
+`;
+        // ==========================================
+        // JS LOGIC
+        // ==========================================
+
+        const exams = [
+            { id: 1, name: "Đề 1 (100 Câu)", rawQ: de1_questions, rawA: de1_answers },
+            { id: 2, name: "Đề 2 (100 Câu)", rawQ: de2_questions, rawA: de2_answers },
+            { id: 3, name: "Đề 3 (100 Câu)", rawQ: de3_questions, rawA: de3_answers },
+            { id: 4, name: "Đề 4 (100 Câu)", rawQ: de4_questions, rawA: de4_answers }
+        ];
+
+        let currentExamId = 1;
+        let currentQuestions = [];
+        let score = 0;
+        let answeredCount = 0;
+
+        function parseData(rawQ, rawA) {
+            const answerMap = {};
+            rawA.trim().split('\n').forEach(line => {
+                const parts = line.split('.');
+                if (parts.length >= 2) answerMap[parseInt(parts[0].trim())] = parts[1].trim().toUpperCase();
+            });
+
+            const questions = [];
+            let currentQ = null;
+            rawQ.trim().split('\n').forEach(line => {
+                line = line.trim();
+                if (!line) return;
+                const idMatch = line.match(/^(\d+):(.*)/);
+                const optMatch = line.match(/^([A-D])\.(.*)/);
+
+                if (idMatch) {
+                    if (currentQ) questions.push(currentQ);
+                    currentQ = { id: parseInt(idMatch[1]), text: idMatch[2].trim(), options: {}, correct: null };
+                } else if (optMatch && currentQ) {
+                    currentQ.options[optMatch[1]] = optMatch[2].trim();
+                }
+            });
+            if (currentQ) questions.push(currentQ);
+
+            questions.forEach(q => q.correct = answerMap[q.id]);
+            return questions;
+        }
+
+        function initMenu() {
+            const menuContainer = document.getElementById('exam-tabs');
+            menuContainer.innerHTML = '';
+            exams.forEach(exam => {
+                const btn = document.createElement('button');
+                btn.className = `tab-btn ${exam.id === currentExamId ? 'active' : ''}`;
+                btn.innerText = exam.name;
+                btn.onclick = () => switchExam(exam.id);
+                menuContainer.appendChild(btn);
+            });
+        }
+
+        function switchExam(id) {
+            currentExamId = id;
+            initMenu();
+            loadExamData();
+        }
+
+        function loadExamData() {
+            const exam = exams.find(e => e.id === currentExamId);
+            document.getElementById('quiz-title').innerText = `Đang làm bài: ${exam.name}`;
+            currentQuestions = parseData(exam.rawQ, exam.rawA);
+            score = 0;
+            answeredCount = 0;
+            updateStats();
+            renderQuestions();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderQuestions() {
+            const container = document.getElementById('quiz-container');
+            container.innerHTML = '';
+            currentQuestions.forEach(q => {
+                const card = document.createElement('div');
+                card.className = 'quiz-card';
+                card.id = `card-${q.id}`;
+                let optionsHtml = '';
+                for (const [key, value] of Object.entries(q.options)) {
+                    optionsHtml += `<div class="option" onclick="checkAnswer(${q.id}, '${key}', this)"><span class="option-label">${key}</span><span>${value}</span></div>`;
+                }
+                card.innerHTML = `<span class="question-number">Câu ${q.id}</span><div class="question-text">${q.text}</div><div>${optionsHtml}</div>`;
+                container.appendChild(card);
+            });
+        }
+
+        function checkAnswer(qId, selectedKey, element) {
+            const card = document.getElementById(`card-${qId}`);
+            if (card.classList.contains('answered')) return;
+            
+            const question = currentQuestions.find(q => q.id === qId);
+            card.classList.add('answered');
+            answeredCount++;
+
+            if (selectedKey === question.correct) {
+                element.classList.add('correct');
+                score++;
+            } else {
+                element.classList.add('wrong');
+                card.querySelectorAll('.option').forEach(opt => {
+                    if (opt.querySelector('.option-label').innerText === question.correct) opt.classList.add('correct');
+                });
+            }
+            card.querySelectorAll('.option').forEach(opt => opt.classList.add('disabled'));
+            updateStats();
+        }
+
+        function updateStats() {
+            document.getElementById('score').innerText = score;
+            document.getElementById('total').innerText = currentQuestions.length;
+            document.getElementById('progress').style.width = `${(answeredCount / currentQuestions.length) * 100}%`;
+        }
+
+        function resetCurrentExam() {
+            if(confirm("Bạn có chắc chắn muốn làm lại đề này từ đầu?")) loadExamData();
+        }
+
+        initMenu();
+        loadExamData();
+
+    </script>
+</body>
+<script>
+    var matKhau = prompt("Vui lòng nhập mật khẩu để truy cập:");
+    if (matKhau != "12062006") { // Bạn đổi 123456 thành mật khẩu bạn muốn
+        document.body.innerHTML = "<h1>Bạn không có quyền truy cập!</h1>";
+        throw new Error("Dừng lại!"); // Lệnh này để chặn trang web tải tiếp
+    }
+</script>
+</html>
